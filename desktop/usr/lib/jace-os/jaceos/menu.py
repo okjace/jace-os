@@ -40,7 +40,7 @@ DEFAULTS = {
     "opacity": 0.94,
     "pinned": [
         "jace-browser.desktop",
-        "jace-launcher.desktop",
+        "oneclient.desktop",
         "jace-social.desktop",
         "jace-store.desktop",
         "jace-passwords.desktop",
@@ -78,6 +78,11 @@ def load_config() -> dict:
     # Pins of apps Jace OS replaced move to the new app once the old one is gone.
     replaced = {"thunar.desktop": "org.gnome.Nautilus.desktop", "foot.desktop": "org.gnome.Ptyxis.desktop",
                 "mpv.desktop": "org.gnome.Showtime.desktop", "zen.desktop": "jace-browser.desktop"}
+    # OneClient replaced Jace Launcher; yours may be the AppImage, a Flatpak or the package.
+    oneclient = oneclient_id()
+    if oneclient:
+        replaced["jace-launcher.desktop"] = oneclient
+        replaced["oneclient.desktop"] = oneclient
     pinned = []
     for app_id in cfg.get("pinned", []):
         if app_id in replaced and app_by_id(app_id) is None:
@@ -138,6 +143,16 @@ def all_apps(cfg: dict | None = None) -> list[Gio.AppInfo]:
     hidden = hidden_ids(cfg)
     apps = [a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id() not in hidden]
     return sorted(apps, key=lambda a: a.get_display_name().lower())
+
+
+def oneclient_id() -> str | None:
+    """OneClient's start menu entry, however it was installed (Jace OS's package first)."""
+    if app_by_id("oneclient.desktop"):
+        return "oneclient.desktop"
+    for a in Gio.AppInfo.get_all():
+        if a.get_name() == "OneClient" and a.should_show():
+            return a.get_id()
+    return None
 
 
 def app_by_id(app_id: str) -> Gio.AppInfo | None:

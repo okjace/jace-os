@@ -23,7 +23,6 @@ BACKGROUNDS = ROOT / "usr/share/backgrounds/jace-os"
 
 # The Jace apps that come with Jace OS: (package, command, name, what it is).
 JACE_APPS = [
-    ("jace-launcher-bin", "jace-launcher", "Jace Launcher", "Minecraft with mods, modpacks and skins"),
     ("jace-social-bin", "jace-social", "Jace Social", "Friends, chats, servers and voice calls"),
     ("jace-store-bin", "jace-store", "Jace Store", "Get apps and games"),
     ("jace-passwords-bin", "jace-passwords", "Jace Passwords", "Your passwords, on all your devices"),

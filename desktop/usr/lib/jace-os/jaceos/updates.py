@@ -64,7 +64,7 @@ def _notify_finish(kind: str):
               f'-A now="{button}" -A later="Later" "{title}" "{body}")" = now ] && {action}')
     subprocess.Popen(["sh", "-c", script], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-EXTRA_APPS = {"jace-browser-bin": "Jace Browser", "zen-browser-bin": "Zen Browser", "yay-bin": "yay"}
+EXTRA_APPS = {"oneclient-bin": "OneClient", "jace-launcher-bin": "Jace Launcher", "jace-browser-bin": "Jace Browser", "zen-browser-bin": "Zen Browser", "yay-bin": "yay"}
 
 
 def _cache_dir() -> Path:
@@ -141,6 +141,7 @@ def flatpak_updates() -> list[dict]:
 # Where each app is released, so a new release shows up right away, even before the Jace OS
 # package repository has it (installing it then builds it from the release: refresh-apps).
 RELEASES = {
+    "oneclient-bin": ("Polyfrost/OneLauncher", "oneclient-"),
     "jace-launcher-bin": ("okjace/jace-launcher", "v"),
     "jace-social-bin": ("okjace/jace-social", "app-v"),
     "jace-store-bin": ("okjace/jace-store", "desktop-v"),
@@ -210,7 +211,9 @@ def check() -> dict:
     by_name = {u["name"]: u for u in system}
     apps = []
     # Extra apps are listed only when installed (Zen Browser stays gone once removed).
-    extra = [(p, "jace-browser" if p == "jace-browser-bin" else "", n, "AUR helper" if p == "yay-bin" else "Web browser")
+    about = {"yay-bin": "AUR helper", "oneclient-bin": "Minecraft launcher", "jace-launcher-bin": "Minecraft launcher"}
+    command = {"jace-browser-bin": "jace-browser", "oneclient-bin": "oneclient", "jace-launcher-bin": "jace-launcher"}
+    extra = [(p, command.get(p, ""), n, about.get(p, "Web browser"))
              for p, n in EXTRA_APPS.items() if installed_version(p)]
     released = latest_releases()
     for pkg, cmd, name, about in JACE_APPS + extra:

@@ -6,9 +6,12 @@
 # Run as root by the installer and by jace-update.
 #
 #   refresh-apps              all of them
-#   refresh-apps <package>…   just these (e.g. jace-launcher-bin)
+#   refresh-apps <package>…   just these (e.g. jace-social-bin)
+#   refresh-apps --install <package>   install it from its release even if it isn't installed
 set -uo pipefail
 pkgbuilds=/usr/share/jace-os/packages
+add=0
+[ "${1:-}" = --install ] && { add=1; shift; }
 
 latest_tag() { # owner/repo [tag-prefix]
   curl -fsSL --max-time 20 "https://api.github.com/repos/$1/releases?per_page=30" |
@@ -26,7 +29,7 @@ refresh() { # package github-repo tag-prefix
   ver=${ver//-/_}
   have=$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')
   # Only updates what's installed: removed apps (like Zen Browser) stay removed.
-  [ -n "$have" ] || return 0
+  [ -n "$have" ] || [ $add = 1 ] || return 0
   # Already this version (or newer)?
   if [ -n "$have" ] && [ "$(vercmp "${have%-*}" "$ver")" -ge 0 ]; then
     return 0
@@ -52,6 +55,7 @@ wanted() { [ $# -eq 0 ] || [[ " $* " == *" $pkg "* ]]; }
 while read -r pkg repo prefix; do
   wanted "$@" && refresh "$pkg" "$repo" "$prefix" </dev/null
 done <<'APPS'
+oneclient-bin Polyfrost/OneLauncher oneclient-
 jace-launcher-bin okjace/jace-launcher v
 jace-social-bin okjace/jace-social app-v
 jace-store-bin okjace/jace-store desktop-v

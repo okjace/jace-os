@@ -58,7 +58,7 @@ git
 man-db
 # Jace OS (from the local repository build.sh makes)
 jace-os
-jace-launcher-bin
+oneclient-bin
 jace-social-bin
 jace-store-bin
 jace-passwords-bin

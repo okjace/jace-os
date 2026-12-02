@@ -2,9 +2,10 @@
 
 Jace Browser replaced Zen Browser as the default browser: the first time you sign in with
 Jace Browser installed, it becomes your default browser. Then, every time you sign in
-while apps Jace OS replaced (Zen Browser, Thunar, foot, mpv) are still installed, you're
-asked whether to remove them, until they're gone or you click "Don't ask again". Apps
-another installed package still needs are kept and not asked about.
+while apps Jace OS replaced (Zen Browser, Thunar, foot, mpv, and Jace Launcher once you have
+OneClient) are still installed, you're asked whether to remove them, until they're gone or you
+click "Don't ask again" (which covers the apps asked about then; a newly replaced app is
+still asked about once). Apps another installed package still needs are kept and not asked about.
 """
 import os
 import subprocess
@@ -29,7 +30,23 @@ OLD_APPS = [
     ("Thunar", "Files", ["thunar", "thunar-volman", "thunar-archive-plugin", "tumbler"]),
     ("foot", "Ptyxis", ["foot"]),
     ("mpv", "Video Player and Audio Player", ["mpv"]),
+    ("Jace Launcher", "OneClient", ["jace-launcher-bin"]),
 ]
+# Before per-app "Don't ask again", the file was empty and meant these.
+FIRST_ASKED = ["Zen Browser", "Thunar", "foot", "mpv"]
+
+
+def oneclient_installed() -> bool:
+    return any(a.get_name() == "OneClient" for a in Gio.AppInfo.get_all())
+
+
+def not_asking() -> set[str]:
+    """The apps you clicked "Don't ask again" for."""
+    f = config_dir() / HIDE
+    if not f.exists():
+        return set()
+    names = {line.strip() for line in f.read_text().splitlines() if line.strip()}
+    return names or set(FIRST_ASKED)
 
 
 def installed(pkg: str) -> bool:
@@ -62,18 +79,33 @@ def make_default_browser():
 
 class MigrateWindow(Adw.ApplicationWindow):
     def __init__(self, app, old):
-        super().__init__(application=app, title="Jace Browser", default_width=520, default_height=520)
-        self.set_icon_name("jace-browser")
+        super().__init__(application=app, title="Replaced apps", default_width=520, default_height=520)
+        self.old = old
+        browser = any(t == "Zen Browser" for t, _b, _p in old)
+        self.set_icon_name("jace-browser" if browser else "jace-os")
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar(show_title=False))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=24, margin_end=24,
                       margin_bottom=24)
-        box.append(Gtk.Image(icon_name="jace-browser", pixel_size=88))
-        box.append(Gtk.Label(label="Jace Browser is your browser now", css_classes=["title-1"], wrap=True,
-                             justify=Gtk.Justification.CENTER))
-        box.append(Gtk.Label(label="It opens your links from now on. Do you want to remove the apps it and "
-                                   "the other new apps replaced?", css_classes=["dim-label"], wrap=True,
-                             justify=Gtk.Justification.CENTER))
+        if browser:
+            icon, title, about = ("jace-browser", "Jace Browser is your browser now",
+                                  "It opens your links from now on. Do you want to remove the apps it and "
+                                  "the other new apps replaced?")
+        elif [t for t, _b, _p in old] == ["Jace Launcher"]:
+            icon, title, about = ("oneclient", "OneClient is your Minecraft launcher now",
+                                  "It replaced Jace Launcher in Jace OS. Do you want to remove Jace Launcher? "
+                                  "Your Minecraft worlds and OneClient aren't touched.")
+        else:
+            icon, title, about = ("jace-os", "Remove the apps Jace OS replaced?",
+                                  "Jace OS has new apps for these now.")
+        image = Gtk.Image(icon_name=icon, pixel_size=88)
+        if icon == "oneclient":         # OneClient's own icon, however you installed it
+            app_info = next((a for a in Gio.AppInfo.get_all() if a.get_name() == "OneClient" and a.get_icon()), None)
+            if app_info:
+                image.set_from_gicon(app_info.get_icon())
+        box.append(image)
+        box.append(Gtk.Label(label=title, css_classes=["title-1"], wrap=True, justify=Gtk.Justification.CENTER))
+        box.append(Gtk.Label(label=about, css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER))
         lb = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
         self.choices = []
         for title, by, pkgs in old:
@@ -103,7 +135,8 @@ class MigrateWindow(Adw.ApplicationWindow):
         self.set_content(view)
 
     def do_hide(self, *_):
-        (config_dir() / HIDE).touch()
+        names = not_asking() | {t for t, _b, _p in self.old}
+        (config_dir() / HIDE).write_text("\n".join(sorted(names)) + "\n")
         self.close()
 
     def do_remove(self, *_):
@@ -142,16 +175,17 @@ class MigrateApp(Adw.Application):
 
 
 def main():
-    if not which("jace-browser"):
-        return      # Jace Browser isn't installed yet (try again next sign-in)
+    skip = not_asking()                 # you clicked "Don't ask again" for these
     flag = config_dir() / FLAG
-    if not flag.exists():
+    if not which("jace-browser"):
+        skip.update(FIRST_ASKED)        # Jace Browser isn't installed yet (try again next sign-in)
+    elif not flag.exists():
         make_default_browser()
         flag.touch()
-    if (config_dir() / HIDE).exists():
-        return      # you clicked "Don't ask again"
+    if not oneclient_installed():
+        skip.add("Jace Launcher")       # not until OneClient is here, so you keep a launcher
     old = [(t, by, [p for p in pkgs if installed(p)]) for t, by, pkgs in OLD_APPS
-           if any(installed(p) for p in pkgs)]
+           if t not in skip and any(installed(p) for p in pkgs)]
     if not any(not needed_by(pkgs) for _t, _b, pkgs in old):
         return      # nothing left that can be removed
     app = MigrateApp()

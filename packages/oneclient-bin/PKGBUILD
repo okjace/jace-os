@@ -1,0 +1,36 @@
+# Maintainer: Jace <https://github.com/okjace>
+# OneClient (Polyfrost's open source Minecraft launcher) for Jace OS: the official .deb from
+# its GitHub release, unpacked. Jace OS's Minecraft launcher (it replaced Jace Launcher).
+# tools/build-packages.sh and refresh-apps set pkgver to the newest release (tag oneclient-*).
+pkgname=oneclient-bin
+_appname=OneClient
+pkgver=2.14.0
+pkgrel=1
+pkgdesc="Next-generation open source Minecraft launcher by Polyfrost"
+arch=(x86_64)
+url="https://github.com/Polyfrost/OneLauncher"
+license=(GPL-3.0-only)
+depends=(fontconfig freetype2 libglvnd libxcursor libxrandr libxi libxkbcommon wayland dbus webkit2gtk-4.1 gtk3)
+provides=(oneclient)
+conflicts=(oneclient)
+options=(!strip !debug)
+_deb="${_appname}_${pkgver}_linux_x86_64.deb"
+source=("${_deb}::${url}/releases/download/oneclient-${pkgver}/${_deb}")
+noextract=("${_deb}")
+sha256sums=('SKIP')
+
+package() {
+  cd "$pkgdir"
+  bsdtar -xf "$srcdir/$_deb"
+  bsdtar -xf data.tar.*
+  rm -f debian-binary control.tar.* data.tar.*
+  local bin
+  bin=$(find usr/bin -maxdepth 1 -type f | head -n1)
+  [ "$(basename "$bin")" = oneclient ] || ln -s "$(basename "$bin")" usr/bin/oneclient
+  # One known name for the start menu entry (Jace OS pins oneclient.desktop).
+  local desktop
+  desktop=$(find usr/share/applications -maxdepth 1 -name '*.desktop' | head -n1)
+  [ -n "$desktop" ] && [ "$desktop" != usr/share/applications/oneclient.desktop ] &&
+    mv "$desktop" usr/share/applications/oneclient.desktop
+  chmod -R u+rwX,go+rX,go-w usr
+}

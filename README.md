@@ -73,7 +73,7 @@ Server = https://github.com/okjace/jace-os/releases/download/repo
 ```
 
 ```bash
-sudo pacman -Syu jace-os jace-launcher-bin jace-social-bin jace-store-bin jace-passwords-bin jace-live-bin jace-browser-bin yay-bin
+sudo pacman -Syu jace-os oneclient-bin jace-social-bin jace-store-bin jace-passwords-bin jace-live-bin jace-browser-bin yay-bin
 sudo /usr/lib/jace-os/enable-splash
 ```
 
@@ -85,7 +85,7 @@ Then choose **Jace OS** on the login screen.
 |---|---|
 | `desktop/` | Everything the `jace-os` package installs, laid out like `/`: the labwc, Waybar, mako and fuzzel configs (`usr/share/jace-os/xdg`), the Jace OS apps (`usr/lib/jace-os/jaceos`), scripts (`usr/bin`), the Plymouth theme, the login screen, wallpapers, the update timer and the installer preset. |
 | `desktop/usr/lib/jace-os/jaceos/` | The Python + GTK 4 + libadwaita apps: `settings.py`, `menu.py` (start menu), `setup.py` (Setup, the first start), `installer.py` (with the `install-backend` script), `account.py` (Sign in with Jace), `updates.py`, `antivirus.py`, `store.py` (Jace Store, Flathub and Arch in Settings) and `appimage.py`. |
-| `packages/` | PKGBUILDs: `jace-os`, plus `jace-launcher-bin`, `jace-social-bin`, `jace-store-bin`, `jace-passwords-bin`, `jace-live-bin`, `jace-browser-bin`, `zen-browser-bin` (kept for computers that still have it) and `yay-bin`, which unpack each app's official release. |
+| `packages/` | PKGBUILDs: `jace-os`, plus `oneclient-bin` (OneClient, the Minecraft launcher), `jace-launcher-bin` (kept for computers that still have it), `jace-social-bin`, `jace-store-bin`, `jace-passwords-bin`, `jace-live-bin`, `jace-browser-bin`, `zen-browser-bin` (kept for computers that still have it) and `yay-bin`, which unpack each app's official release. |
 | `archiso/` | The live USB profile (packages, live user and auto-login). `build.sh` combines it with archiso's `releng` boot setup. |
 | `site/` | The website on GitHub Pages. |
 | `tools/build-packages.sh` | Builds the package repository. |

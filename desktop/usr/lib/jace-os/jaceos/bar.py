@@ -49,6 +49,9 @@ ORDER = list(MODULES)
 APP_ID_ENTRIES = {
     "jace": "jace-browser",
     "io.github.jacelauncher.JaceLauncher": "jace-launcher",
+    "oneclient_app": "oneclient",
+    "OneClient": "oneclient",
+    "org.polyfrost.oneclient": "oneclient",
     "io.github.jace_deb.JaceSocial": "jace-social",
     "io.github.okjace.JaceStore": "jace-store",
     "JacePasswords": "jace-passwords",
