@@ -2,11 +2,12 @@
 # Installs updates for Jace OS. Runs as root (the update timer, or pkexec from Settings).
 #
 #   jace-update               update everything: Arch packages (Linux kernel and
-#                             security fixes included), Jace apps, Jace Browser, Flatpaks
+#                             security fixes included), Jace apps, LibreWolf, Flatpaks
 #   jace-update --auto        the same, run by jace-update.timer without asking anyone
 #   jace-update <package>...  update just these packages (e.g. a Jace app)
 #   jace-update --enable-auto / --disable-auto   turn automatic updates on or off
-#   jace-update --remove <package>...  remove apps Jace OS replaced (Zen Browser, Thunar, foot, mpv)
+#   jace-update --remove <package>...  remove apps Jace OS replaced (Zen Browser, Thunar, foot, mpv,
+#                             Jace Launcher, Jace Browser)
 #   jace-update --flatpak     update just the Flatpaks (everyone's)
 set -uo pipefail
 
@@ -48,7 +49,7 @@ case "${1:-}" in
   --remove)
     # Removes apps Jace OS has replaced (only these, so this can't remove anything else).
     shift
-    allowed=" zen-browser-bin thunar thunar-volman thunar-archive-plugin tumbler foot mpv "
+    allowed=" zen-browser-bin thunar thunar-volman thunar-archive-plugin tumbler foot mpv jace-launcher-bin jace-browser-bin "
     remove=()
     for p in "$@"; do
       case "$allowed" in *" $p "*) pacman -Q "$p" >/dev/null 2>&1 && remove+=("$p") ;; *) echo "Not removable here: $p" >&2; exit 2 ;; esac
@@ -109,11 +110,9 @@ else
     stage 8 75 "Downloading and installing updates"
     shown pacman -Su --noconfirm || status=$?
   fi
-  # New Jace app and Jace Browser releases, even before the Jace OS repository has them.
-  stage 75 85 "Updating the Jace apps"
-  shown /usr/lib/jace-os/refresh-apps || say "Couldn't check GitHub for new app releases (continuing)."
-  # Apps Jace OS added since (OneClient, LibreWolf): once each, unless you have them already.
-  shown /usr/lib/jace-os/add-apps
+  # New Jace app releases and apps Jace OS added since (OneClient, LibreWolf). In its own
+  # file, so the version that just got installed runs (this script is still the old one).
+  shown /usr/lib/jace-os/after-upgrade
   stage 85 96 "Updating Flatpak apps"
   update_flatpaks
   # Keep the two newest copies of each package in the cache, so a bad update can be rolled back.

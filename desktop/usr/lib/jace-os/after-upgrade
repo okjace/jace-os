@@ -1,0 +1,12 @@
+#!/bin/bash
+# What jace-update does right after installing the Arch and Jace OS updates. It's its own
+# file so the new version of these steps runs in the same update: jace-update itself is
+# still the old version while it runs (it was loaded before the update replaced it).
+# Run as root by jace-update.
+echo "@@ 75 82 Updating the Jace apps"
+# New Jace app and LibreWolf releases, even before the Jace OS repository has them.
+/usr/lib/jace-os/refresh-apps || echo "Couldn't check for new app releases (continuing)."
+echo "@@ 82 85 Adding new Jace OS apps"
+# Apps Jace OS added since (OneClient, LibreWolf): once each, unless you have them already.
+/usr/lib/jace-os/add-apps
+exit 0

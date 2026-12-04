@@ -1,0 +1,3 @@
+#!/bin/sh
+# Older updaters (Jace OS r45-r46) call this name after installing the update: it's add-apps now.
+exec /usr/lib/jace-os/add-apps "$@"

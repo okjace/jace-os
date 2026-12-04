@@ -933,6 +933,9 @@ class SettingsWindow(Adw.ApplicationWindow):
                 self.toast("The update didn't finish; see Details" if state["failed"] else "Updates installed")
                 self.update_actions.set_sensitive(True)
                 if not state["failed"]:
+                    # New apps (LibreWolf, OneClient) may have replaced old ones: ask about those now,
+                    # not at the next sign-in.
+                    spawn(["jace-migrate"])
                     GLib.timeout_add_seconds(3, lambda: (self.current == "updates" and self.show("updates"),
                                                          False)[1])
                 return False
