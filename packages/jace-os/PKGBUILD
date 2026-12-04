@@ -33,8 +33,6 @@ depends=(
   clamav
   # The AUR (yay-bin, from the Jace OS repository); Jace Store's AUR source uses it
   yay
-  # The default browser (from the Jace OS repository)
-  jace-browser
   # Everyday apps (modern GNOME apps: GTK 4 + libadwaita)
   nautilus nautilus-python sushi file-roller gvfs gvfs-mtp ptyxis
   gnome-text-editor loupe gnome-calculator gnome-system-monitor gnome-disk-utility baobab

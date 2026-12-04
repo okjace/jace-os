@@ -4,7 +4,7 @@ LibreWolf is the default browser (before it, Jace Browser, which replaced Zen Br
 first time you sign in with LibreWolf installed, it becomes your default browser (once; if you
 pick another browser after that, it stays yours). Then, every time you sign in
 while apps Jace OS replaced (Zen Browser, Thunar, foot, mpv, and Jace Launcher once you have
-OneClient) are still installed, you're asked whether to remove them, until they're gone or you
+OneClient, Jace Browser once you have LibreWolf) are still installed, you're asked whether to remove them, until they're gone or you
 click "Don't ask again" (which covers the apps asked about then; a newly replaced app is
 still asked about once). Apps another installed package still needs are kept and not asked about.
 """
@@ -33,6 +33,7 @@ OLD_APPS = [
     ("foot", "Ptyxis", ["foot"]),
     ("mpv", "Video Player and Audio Player", ["mpv"]),
     ("Jace Launcher", "OneClient", ["jace-launcher-bin"]),
+    ("Jace Browser", "LibreWolf", ["jace-browser-bin"]),
 ]
 # Before per-app "Don't ask again", the file was empty and meant these.
 FIRST_ASKED = ["Zen Browser", "Thunar", "foot", "mpv"]
@@ -90,13 +91,17 @@ class MigrateWindow(Adw.ApplicationWindow):
     def __init__(self, app, old):
         super().__init__(application=app, title="Replaced apps", default_width=520, default_height=520)
         self.old = old
-        browser = any(t == "Zen Browser" for t, _b, _p in old)
+        browser = any(t in ("Zen Browser", "Jace Browser") for t, _b, _p in old)
         self.set_icon_name("librewolf" if browser else "jace-os")
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar(show_title=False))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=24, margin_end=24,
                       margin_bottom=24)
-        if browser:
+        if browser and len(old) == 1:
+            icon, title, about = ("librewolf", "LibreWolf is your browser now",
+                                  f"It opens your links from now on. Do you want to remove {old[0][0]}? "
+                                  "Your LibreWolf isn't touched.")
+        elif browser:
             icon, title, about = ("librewolf", "LibreWolf is your browser now",
                                   "It opens your links from now on. Do you want to remove the apps it and "
                                   "the other new apps replaced?")
@@ -108,8 +113,9 @@ class MigrateWindow(Adw.ApplicationWindow):
             icon, title, about = ("jace-os", "Remove the apps Jace OS replaced?",
                                   "Jace OS has new apps for these now.")
         image = Gtk.Image(icon_name=icon, pixel_size=88)
-        if icon == "oneclient":         # OneClient's own icon, however you installed it
-            app_info = next((a for a in Gio.AppInfo.get_all() if a.get_name() == "OneClient" and a.get_icon()), None)
+        if icon in ("oneclient", "librewolf"):     # the app's own icon, however you installed it
+            name = "OneClient" if icon == "oneclient" else "LibreWolf"
+            app_info = next((a for a in Gio.AppInfo.get_all() if a.get_name() == name and a.get_icon()), None)
             if app_info:
                 image.set_from_gicon(app_info.get_icon())
         box.append(image)
@@ -194,6 +200,8 @@ def main():
         (config_dir() / LIBREWOLF_FLAG).touch()
     if not oneclient_installed():
         skip.add("Jace Launcher")       # not until OneClient is here, so you keep a launcher
+    if not wolf:
+        skip.add("Jace Browser")        # not until LibreWolf is here, so you keep a browser
     old = [(t, by, [p for p in pkgs if installed(p)]) for t, by, pkgs in OLD_APPS
            if t not in skip and any(installed(p) for p in pkgs)]
     if not any(not needed_by(pkgs) for _t, _b, pkgs in old):

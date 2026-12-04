@@ -2,6 +2,6 @@
 # A reset (factory-reset) removes every other app, so the computer is like new again.
 base linux linux-firmware sof-firmware mkinitcpio sudo nano
 jace-os oneclient-bin jace-social-bin jace-store-bin jace-passwords-bin jace-live-bin
-librewolf-bin jace-browser-bin yay-bin
+librewolf-bin yay-bin
 mesa vulkan-radeon vulkan-intel vulkan-nouveau intel-media-driver libva-mesa-driver
 btrfs-progs dosfstools exfatprogs ntfs-3g
