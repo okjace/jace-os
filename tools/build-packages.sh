@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the Jace OS packages into a pacman repository in out/repo (jace-os.db):
 # jace-os, oneclient-bin (OneClient), jace-launcher-bin (for computers that still have it), jace-social-bin, jace-store-bin, jace-passwords-bin, jace-live-bin,
-# jace-browser-bin, zen-browser-bin
+# librewolf-bin (the default browser), jace-browser-bin, zen-browser-bin
 # (for computers that still have it), yay-bin and python-dlib (CPU only, for face unlock).
 # The app packages are set to the newest GitHub release of each app first, and only
 # packages whose new version isn't built or published yet are built.
@@ -45,6 +45,10 @@ update_versions() {
   t=$(latest_tag okjace/jace-store desktop-v) && [ -n "$t" ] && set_version jace-store-bin "${t#desktop-v}"
   t=$(latest_tag okjace/jace-passwords v) && [ -n "$t" ] && set_version jace-passwords-bin "${t#v}"
   t=$(latest_tag okjace/jace-games-desktop v) && [ -n "$t" ] && set_version jace-live-bin "${t#v}"
+  t=$(curl -fsSL "https://codeberg.org/api/v1/packages/librewolf?type=generic&q=librewolf&limit=20" |
+       python3 -c 'import json,sys
+for p in json.load(sys.stdin):
+    if p["name"] == "librewolf": print(p["version"]); break') && [ -n "$t" ] && set_version librewolf-bin "${t//-/_}"
   t=$(latest_tag okjace/jace-browser v) && [ -n "$t" ] && set_version jace-browser-bin "${t#v}"
   t=$(latest_tag Jguer/yay v) && [ -n "$t" ] && set_version yay-bin "${t#v}"
   t=$(latest_tag zen-browser/desktop) && [ -n "$t" ] && sed -i "s/^_tag=.*/_tag=$t/" packages/zen-browser-bin/PKGBUILD
@@ -52,7 +56,7 @@ update_versions() {
 }
 
 pkgs=("$@")
-[ ${#pkgs[@]} -eq 0 ] && pkgs=(jace-os oneclient-bin jace-launcher-bin jace-social-bin jace-store-bin jace-passwords-bin jace-live-bin jace-browser-bin zen-browser-bin yay-bin python-dlib)
+[ ${#pkgs[@]} -eq 0 ] && pkgs=(jace-os oneclient-bin jace-launcher-bin jace-social-bin jace-store-bin jace-passwords-bin jace-live-bin librewolf-bin jace-browser-bin zen-browser-bin yay-bin python-dlib)
 
 echo "==> Newest versions"
 update_versions || echo "  (couldn't reach GitHub; building the versions in the PKGBUILDs)"

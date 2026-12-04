@@ -1,7 +1,8 @@
 """Changes after updating Jace OS (run at sign-in as jace-migrate).
 
-Jace Browser replaced Zen Browser as the default browser: the first time you sign in with
-Jace Browser installed, it becomes your default browser. Then, every time you sign in
+LibreWolf is the default browser (before it, Jace Browser, which replaced Zen Browser): the
+first time you sign in with LibreWolf installed, it becomes your default browser (once; if you
+pick another browser after that, it stays yours). Then, every time you sign in
 while apps Jace OS replaced (Zen Browser, Thunar, foot, mpv, and Jace Launcher once you have
 OneClient) are still installed, you're asked whether to remove them, until they're gone or you
 click "Don't ask again" (which covers the apps asked about then; a newly replaced app is
@@ -20,13 +21,14 @@ from gi.repository import Adw, Gio, Gtk  # noqa: E402
 from jaceos import background, config_dir, load_css, which  # noqa: E402
 
 FLAG = "migrated-jace-browser"
+LIBREWOLF_FLAG = "migrated-librewolf"
 HIDE = "hide-replaced-apps"
 BROWSER = "jace-browser.desktop"
 WEB_TYPES = ["x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"]
 
 # (title, what it was replaced by, packages)
 OLD_APPS = [
-    ("Zen Browser", "Jace Browser", ["zen-browser-bin"]),
+    ("Zen Browser", "LibreWolf", ["zen-browser-bin"]),
     ("Thunar", "Files", ["thunar", "thunar-volman", "thunar-archive-plugin", "tumbler"]),
     ("foot", "Ptyxis", ["foot"]),
     ("mpv", "Video Player and Audio Player", ["mpv"]),
@@ -65,8 +67,15 @@ def needed_by(pkgs: list[str]) -> list[str]:
     return sorted(users - ours)
 
 
-def make_default_browser():
-    app = Gio.DesktopAppInfo.new(BROWSER)
+def librewolf_app():
+    for a in Gio.AppInfo.get_all():
+        if a.get_id() == "librewolf.desktop":
+            return a
+    return next((a for a in Gio.AppInfo.get_all() if a.get_name() == "LibreWolf"), None)
+
+
+def make_default_browser(desktop_id: str = BROWSER):
+    app = Gio.DesktopAppInfo.new(desktop_id)
     if app is None:
         return
     for t in WEB_TYPES:
@@ -74,7 +83,7 @@ def make_default_browser():
             app.set_as_default_for_type(t)
         except Exception:  # noqa: BLE001 - a type it can't take is fine
             pass
-    subprocess.run(["xdg-settings", "set", "default-web-browser", BROWSER], capture_output=True)
+    subprocess.run(["xdg-settings", "set", "default-web-browser", desktop_id], capture_output=True)
 
 
 class MigrateWindow(Adw.ApplicationWindow):
@@ -82,13 +91,13 @@ class MigrateWindow(Adw.ApplicationWindow):
         super().__init__(application=app, title="Replaced apps", default_width=520, default_height=520)
         self.old = old
         browser = any(t == "Zen Browser" for t, _b, _p in old)
-        self.set_icon_name("jace-browser" if browser else "jace-os")
+        self.set_icon_name("librewolf" if browser else "jace-os")
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar(show_title=False))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=24, margin_end=24,
                       margin_bottom=24)
         if browser:
-            icon, title, about = ("jace-browser", "Jace Browser is your browser now",
+            icon, title, about = ("librewolf", "LibreWolf is your browser now",
                                   "It opens your links from now on. Do you want to remove the apps it and "
                                   "the other new apps replaced?")
         elif [t for t, _b, _p in old] == ["Jace Launcher"]:
@@ -176,12 +185,13 @@ class MigrateApp(Adw.Application):
 
 def main():
     skip = not_asking()                 # you clicked "Don't ask again" for these
-    flag = config_dir() / FLAG
-    if not which("jace-browser"):
-        skip.update(FIRST_ASKED)        # Jace Browser isn't installed yet (try again next sign-in)
-    elif not flag.exists():
-        make_default_browser()
-        flag.touch()
+    wolf = librewolf_app()
+    if not wolf and not which("jace-browser"):
+        skip.update(FIRST_ASKED)        # no new browser yet: keep Zen and the rest for now
+    (config_dir() / FLAG).touch()       # Jace Browser's turn as the default is over
+    if wolf and not (config_dir() / LIBREWOLF_FLAG).exists():
+        make_default_browser(wolf.get_id())
+        (config_dir() / LIBREWOLF_FLAG).touch()
     if not oneclient_installed():
         skip.add("Jace Launcher")       # not until OneClient is here, so you keep a launcher
     old = [(t, by, [p for p in pkgs if installed(p)]) for t, by, pkgs in OLD_APPS

@@ -39,7 +39,7 @@ DEFAULTS = {
     "start_on_all_apps": False,
     "opacity": 0.94,
     "pinned": [
-        "jace-browser.desktop",
+        "librewolf.desktop",
         "oneclient.desktop",
         "jace-social.desktop",
         "jace-store.desktop",
@@ -90,11 +90,16 @@ def load_config() -> dict:
         if app_id not in pinned:
             pinned.append(app_id)
     cfg["pinned"] = pinned
-    # Jace Browser gets pinned once (in Zen's place if Zen is pinned); unpinning it later sticks.
-    if not cfg.get("browser_pinned") and app_by_id("jace-browser.desktop") is not None:
-        if "jace-browser.desktop" not in pinned:
-            at = pinned.index("zen.desktop") if "zen.desktop" in pinned else 0
-            pinned.insert(at, "jace-browser.desktop")
+    # LibreWolf (the default browser) gets pinned once, in Jace Browser's or Zen's place if one
+    # of them is pinned; unpinning it later sticks.
+    librewolf = librewolf_id()
+    if librewolf and librewolf != "librewolf.desktop" and "librewolf.desktop" in pinned:
+        pinned[pinned.index("librewolf.desktop")] = librewolf          # yours is the Flatpak
+    if not cfg.get("librewolf_pinned") and librewolf:
+        if librewolf not in pinned:
+            at = next((pinned.index(b) for b in ("jace-browser.desktop", "zen.desktop") if b in pinned), 0)
+            pinned.insert(at, librewolf)
+        cfg["librewolf_pinned"] = True
         cfg["browser_pinned"] = True
         try:
             _file().write_text(json.dumps(cfg, indent=2))
@@ -143,6 +148,16 @@ def all_apps(cfg: dict | None = None) -> list[Gio.AppInfo]:
     hidden = hidden_ids(cfg)
     apps = [a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id() not in hidden]
     return sorted(apps, key=lambda a: a.get_display_name().lower())
+
+
+def librewolf_id() -> str | None:
+    """LibreWolf's start menu entry: Jace OS's package, else a Flatpak or your own copy."""
+    if app_by_id("librewolf.desktop"):
+        return "librewolf.desktop"
+    for a in Gio.AppInfo.get_all():
+        if a.get_name() == "LibreWolf" and a.should_show():
+            return a.get_id()
+    return None
 
 
 def oneclient_id() -> str | None:

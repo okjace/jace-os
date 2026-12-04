@@ -1,0 +1,48 @@
+#!/bin/bash
+# Apps that became part of Jace OS after you installed it, added by an update:
+#   OneClient (replaced Jace Launcher)   oneclient-bin
+#   LibreWolf (the default browser now)  librewolf-bin
+# Each is installed once, and only if this computer doesn't have it already: an AppImage,
+# a Flatpak or another package you have is kept as it is, and nothing is added. If you
+# remove one later, it isn't put back. Run as root by jace-update.
+set -uo pipefail
+state=/var/lib/jace-os
+install -d "$state"
+# The flag OneClient used before this script handled more apps.
+[ -e "$state/oneclient-added" ] && mv "$state/oneclient-added" "$state/added-oneclient-bin"
+
+has_app() { # name: is there any copy of this app here (package, Flatpak, or someone's own)?
+  local name=$1 lower=${1,,} home
+  pacman -Qqs "^$lower" >/dev/null 2>&1 && return 0
+  if command -v flatpak >/dev/null; then
+    flatpak list --system --app --columns=application,name 2>/dev/null | grep -qi "$lower" && return 0
+  fi
+  while IFS=: read -r _ _ uid _ _ home _; do
+    [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home" ] || continue
+    compgen -G "$home/Applications/*" >/dev/null &&
+      ls "$home/Applications" 2>/dev/null | grep -qi "$lower" && return 0
+    ls "$home/.local/share/flatpak/app" 2>/dev/null | grep -qi "$lower" && return 0
+    grep -lqsx "Name=$name" "$home"/.local/share/applications/*.desktop && return 0
+  done < <(getent passwd)
+  return 1
+}
+
+add() { # package app-name
+  local pkg=$1 name=$2 flag=$state/added-$1
+  [ -e "$flag" ] && return 0
+  if has_app "$name"; then
+    echo "$name is already on this computer: keeping yours."
+    touch "$flag"
+    return 0
+  fi
+  echo "==> Installing $name"
+  if pacman -S --needed --noconfirm "$pkg" || /usr/lib/jace-os/refresh-apps --install "$pkg"; then
+    touch "$flag"
+  else
+    echo "    couldn't install $name now; trying again at the next update"
+  fi
+}
+
+add oneclient-bin OneClient
+add librewolf-bin LibreWolf
+exit 0

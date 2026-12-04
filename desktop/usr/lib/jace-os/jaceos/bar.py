@@ -48,6 +48,8 @@ ORDER = list(MODULES)
 # Window app id -> .desktop entry (without .desktop) for the taskbar's icons.
 APP_ID_ENTRIES = {
     "jace": "jace-browser",
+    "librewolf": "librewolf",
+    "LibreWolf": "librewolf",
     "io.github.jacelauncher.JaceLauncher": "jace-launcher",
     "oneclient_app": "oneclient",
     "OneClient": "oneclient",
@@ -61,7 +63,7 @@ APP_ID_ENTRIES = {
     "io.github.okjace.JaceGames": "jace-live",
     "org.jaceos.Settings": "jace-settings",
     "org.jaceos.Installer": "jace-welcome",
-    "org.jaceos.Migrate": "jace-browser",
+    "org.jaceos.Migrate": "librewolf",
     "zen": "zen",
 }
 

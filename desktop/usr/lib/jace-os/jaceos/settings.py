@@ -3082,7 +3082,7 @@ class SettingsWindow(Adw.ApplicationWindow):
     # and the "you've seen this" notes (welcome, migrations) stay.
     RESET_PATHS = ["~/.config/labwc", "~/.config/waybar", "~/.config/mako", "~/.config/gtklock",
                    "~/.config/fuzzel", "~/.cache/jace-os"]
-    RESET_KEEP = {"welcome-done", "my-apps-seeded", "migrated-jace-browser", "hide-replaced-apps"}
+    RESET_KEEP = {"welcome-done", "my-apps-seeded", "migrated-jace-browser", "migrated-librewolf", "hide-replaced-apps"}
 
     def _reset_settings(self):
         d = Adw.AlertDialog(heading="Reset your settings?",

@@ -112,8 +112,8 @@ else
   # New Jace app and Jace Browser releases, even before the Jace OS repository has them.
   stage 75 85 "Updating the Jace apps"
   shown /usr/lib/jace-os/refresh-apps || say "Couldn't check GitHub for new app releases (continuing)."
-  # OneClient replaced Jace Launcher: added once, unless you have OneClient already.
-  shown /usr/lib/jace-os/add-oneclient
+  # Apps Jace OS added since (OneClient, LibreWolf): once each, unless you have them already.
+  shown /usr/lib/jace-os/add-apps
   stage 85 96 "Updating Flatpak apps"
   update_flatpaks
   # Keep the two newest copies of each package in the cache, so a bad update can be rolled back.

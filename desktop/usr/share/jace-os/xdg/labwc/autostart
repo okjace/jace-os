@@ -33,7 +33,7 @@ conf="${XDG_CONFIG_HOME:-$HOME/.config}/jace-os"
 # On the live USB: open the installer, or offer to (installed systems: does nothing).
 /usr/lib/jace-os/live-start >/dev/null 2>&1 &
 
-# One-time changes after an update (Jace Browser became the default browser).
+# One-time changes after an update (LibreWolf became the default browser).
 jace-migrate >/dev/null 2>&1 &
 # Empties old trash (if you turned that on) and warns when a drive is nearly full.
 jace-storage --auto >/dev/null 2>&1 &

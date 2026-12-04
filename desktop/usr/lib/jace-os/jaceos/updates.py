@@ -64,7 +64,7 @@ def _notify_finish(kind: str):
               f'-A now="{button}" -A later="Later" "{title}" "{body}")" = now ] && {action}')
     subprocess.Popen(["sh", "-c", script], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-EXTRA_APPS = {"oneclient-bin": "OneClient", "jace-launcher-bin": "Jace Launcher", "jace-browser-bin": "Jace Browser", "zen-browser-bin": "Zen Browser", "yay-bin": "yay"}
+EXTRA_APPS = {"oneclient-bin": "OneClient", "jace-launcher-bin": "Jace Launcher", "librewolf-bin": "LibreWolf", "jace-browser-bin": "Jace Browser", "zen-browser-bin": "Zen Browser", "yay-bin": "yay"}
 
 
 def _cache_dir() -> Path:
@@ -147,6 +147,7 @@ RELEASES = {
     "jace-store-bin": ("okjace/jace-store", "desktop-v"),
     "jace-passwords-bin": ("okjace/jace-passwords", "v"),
     "jace-live-bin": ("okjace/jace-games-desktop", "v"),
+    "librewolf-bin": ("codeberg", ""),          # LibreWolf publishes on Codeberg
     "jace-browser-bin": ("okjace/jace-browser", "v"),
     "yay-bin": ("Jguer/yay", "v"),
 }
@@ -169,6 +170,18 @@ def latest_releases() -> dict:
         data = {}
     versions = {}
     for pkg, (repo, prefix) in RELEASES.items():
+        if repo == "codeberg":
+            try:
+                req = urllib.request.Request("https://codeberg.org/api/v1/packages/librewolf?type=generic"
+                                             "&q=librewolf&limit=20", headers={"User-Agent": "jace-os-updates"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    found = [p["version"] for p in json.load(r) if p.get("name") == "librewolf"]
+                if found:
+                    versions[pkg] = found[0].replace("-", "_")
+            except (OSError, ValueError, KeyError):
+                if pkg in data.get("versions", {}):
+                    versions[pkg] = data["versions"][pkg]
+            continue
         try:
             req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=30",
                                          headers={"Accept": "application/vnd.github+json",
@@ -212,7 +225,7 @@ def check() -> dict:
     apps = []
     # Extra apps are listed only when installed (Zen Browser stays gone once removed).
     about = {"yay-bin": "AUR helper", "oneclient-bin": "Minecraft launcher", "jace-launcher-bin": "Minecraft launcher"}
-    command = {"jace-browser-bin": "jace-browser", "oneclient-bin": "oneclient", "jace-launcher-bin": "jace-launcher"}
+    command = {"librewolf-bin": "librewolf", "jace-browser-bin": "jace-browser", "oneclient-bin": "oneclient", "jace-launcher-bin": "jace-launcher"}
     extra = [(p, command.get(p, ""), n, about.get(p, "Web browser"))
              for p, n in EXTRA_APPS.items() if installed_version(p)]
     released = latest_releases()

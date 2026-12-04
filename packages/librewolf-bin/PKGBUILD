@@ -1,0 +1,71 @@
+# Maintainer: Jace <https://github.com/okjace>
+# LibreWolf for Jace OS: the official Linux build from LibreWolf's Codeberg releases, Jace OS's
+# default browser. tools/build-packages.sh and refresh-apps set pkgver to the newest release
+# (LibreWolf's version 161.0.1-1 is pkgver 161.0.1_1). Same layout as the AUR's librewolf-bin.
+pkgname=librewolf-bin
+pkgver=161.0.1_1
+pkgrel=1
+_ver=${pkgver/_/-}
+pkgdesc="LibreWolf: a Firefox-based browser focused on privacy, security and freedom"
+arch=(x86_64)
+url="https://librewolf.net/"
+license=(MPL-2.0)
+depends=(gtk3 libxt startup-notification mime-types dbus nss ttf-font libpulse ffmpeg hicolor-icon-theme alsa-lib)
+optdepends=('hunspell-en_us: spell checking' 'libnotify: notifications' 'xdg-desktop-portal: screen sharing')
+provides=(librewolf)
+conflicts=(librewolf)
+options=(!emptydirs !strip !debug)
+source=("librewolf-${_ver}.tar.xz::https://codeberg.org/api/packages/librewolf/generic/librewolf/${_ver}/librewolf-${_ver}-linux-x86_64-package.tar.xz")
+sha256sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin"
+  cp -a librewolf "$pkgdir/usr/lib/librewolf"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/librewolf/browser/defaults/preferences/vendor.js" <<'PREFS'
+// Jace OS: system dictionaries
+pref("spellchecker.dictionary_path", "/usr/share/hunspell");
+PREFS
+
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/librewolf" <<'WRAPPER'
+#!/bin/sh
+exec /usr/lib/librewolf/librewolf "$@"
+WRAPPER
+
+  local size
+  for size in 16 32 48 64 128; do
+    [ -f "librewolf/browser/chrome/icons/default/default$size.png" ] &&
+      install -Dm644 "librewolf/browser/chrome/icons/default/default$size.png" \
+        "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/librewolf.png"
+  done
+
+  # Use the system's certificates.
+  [ -e "$pkgdir/usr/lib/librewolf/libnssckbi.so" ] &&
+    ln -srf "$pkgdir/usr/lib/libnssckbi.so" "$pkgdir/usr/lib/librewolf/libnssckbi.so"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/librewolf.desktop" <<'DESKTOP'
+[Desktop Entry]
+Version=1.0
+Name=LibreWolf
+GenericName=Web Browser
+Comment=Browse the web privately
+Exec=librewolf %u
+Icon=librewolf
+Terminal=false
+Type=Application
+MimeType=text/html;text/xml;application/xhtml+xml;application/vnd.mozilla.xul+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=librewolf
+Categories=Network;WebBrowser;
+Keywords=web;browser;internet;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=librewolf --new-window %u
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=librewolf --private-window %u
+DESKTOP
+}

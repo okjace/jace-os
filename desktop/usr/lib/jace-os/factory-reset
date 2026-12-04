@@ -72,7 +72,7 @@ case "${1:-}" in
     done
     rm -f /etc/systemd/system/polkit-agent-helper@.service.d/jace-face.conf
     find "$state/quarantine" -mindepth 1 -delete 2>/dev/null
-    rm -f "$state/last-update" "$state/last-error" "$state/oneclient-added" /var/lib/regreet/state.toml
+    rm -f "$state/last-update" "$state/last-error" "$state"/added-* "$state/oneclient-added" /var/lib/regreet/state.toml
     echo "jace-os" > /etc/hostname
     # Start Setup again.
     touch "$state/setup-pending"
