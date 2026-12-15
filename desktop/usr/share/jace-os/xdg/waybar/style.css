@@ -1,4 +1,6 @@
-/* Jace OS top bar: floating rounded islands on a transparent strip, like niri's bar. */
+/* Jace OS top bar: one calm, floating bar. Graphite glass, flat modules that light up softly
+   when you point at them, and the Jace green only where it means something (the J, the
+   workspace you're on, the app in front, updates). */
 
 * {
   font-family: "Inter", "Symbols Nerd Font", sans-serif;
@@ -10,121 +12,110 @@
 
 window#waybar {
   background: transparent;
-  color: #e6e8eb;
+  color: #eceef1;
+}
+
+/* The bar itself. */
+window#waybar > box {
+  background: rgba(19, 21, 26, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 0 5px;
 }
 
 tooltip {
-  background: #1c1f26;
-  border: 1px solid #2f3540;
+  background: #1b1e24;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
 }
+tooltip label { color: #eceef1; padding: 2px 4px; }
 
-/* Every module is an island. */
-#custom-start,
-#workspaces,
-#taskbar,
-#clock,
-#tray,
-#custom-updates,
-#pulseaudio,
-#network,
-#bluetooth,
-#battery,
-#account,
-#mpris,
-#privacy,
-#custom-weather,
-#cpu,
-#memory,
-#temperature,
-#disk,
-#custom-clipboard,
-#custom-dnd,
-#idle_inhibitor,
-#power-profiles-daemon,
-#backlight,
+/* Every module: flat, with a soft highlight under the pointer. */
+#custom-start, #workspaces, #taskbar, #clock, #tray, #custom-updates, #pulseaudio, #network,
+#bluetooth, #battery, #account, #mpris, #privacy, #custom-weather, #cpu, #memory, #temperature,
+#disk, #custom-clipboard, #custom-dnd, #idle_inhibitor, #power-profiles-daemon, #backlight,
 #custom-power {
-  background: rgba(22, 24, 29, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
-  padding: 0 12px;
-  margin: 2px 0;
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  background: transparent;
+  border-radius: 10px;
+  padding: 0 10px;
+  margin: 4px 0;
+  color: #eceef1;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-#workspaces button, #taskbar button {
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, min-width 200ms ease;
+#custom-start:hover, #clock:hover, #custom-updates:hover, #pulseaudio:hover, #network:hover,
+#bluetooth:hover, #battery:hover, #account:hover, #mpris:hover, #custom-clipboard:hover,
+#custom-dnd:hover, #idle_inhibitor:hover, #power-profiles-daemon:hover, #backlight:hover,
+#custom-weather:hover, #cpu:hover, #memory:hover, #disk:hover, #temperature:hover,
+#custom-power:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
+/* The J: the one bold mark on the bar. */
 #custom-start {
-  background: #3ddc84;
-  color: #0c1410;
-  font-size: 15px;
+  color: #3ddc84;
+  font-size: 16px;
   font-weight: 800;
-  padding: 0 14px;
+  padding: 0 12px;
 }
-#custom-start:hover { background: #5ae69a; }
+#custom-start:hover { background: rgba(61, 220, 132, 0.14); }
 
+/* Workspaces: small dots; the one you're on stretches into a green pill. */
 #workspaces { padding: 0 4px; }
 #workspaces button {
-  color: #8b919c;
-  padding: 0 8px;
-  margin: 4px 2px;
-  border-radius: 8px;
-  background: transparent;
+  color: transparent;
+  background: rgba(255, 255, 255, 0.22);
+  min-width: 10px;
+  min-height: 10px;
+  padding: 0;
+  margin: 7px 3px;
+  border-radius: 999px;
+  font-size: 0;
+  transition: background-color 220ms ease, min-width 220ms ease;
 }
-#workspaces button.active {
-  color: #0c1410;
-  background: #3ddc84;
-  min-width: 26px;
-}
-#workspaces button:hover { background: rgba(255, 255, 255, 0.08); }
+#workspaces button label { font-size: 1px; min-height: 0; padding: 0; margin: 0; }
+#workspaces button:hover { background: rgba(255, 255, 255, 0.45); }
+#workspaces button.active { background: #3ddc84; min-width: 24px; }
+#workspaces button.urgent { background: #ff8a65; }
 
-#taskbar { padding: 0 4px; }
+/* Open apps: icons; the one in front has a short green line under it. */
+#taskbar { padding: 0 2px; }
 #taskbar button {
-  padding: 0 6px;
+  padding: 0 7px;
   margin: 3px 1px;
-  border-radius: 8px;
+  border-radius: 9px;
   border-bottom: 2px solid transparent;
-}
-#taskbar button.active {
-  background: rgba(61, 220, 132, 0.16);
-  border-bottom: 2px solid #3ddc84;
+  transition: background-color 180ms ease, border-color 180ms ease;
 }
 #taskbar button:hover { background: rgba(255, 255, 255, 0.08); }
-#taskbar.empty { background: transparent; border-color: transparent; }
+#taskbar button.active { background: rgba(255, 255, 255, 0.10); border-bottom: 2px solid #3ddc84; }
+#taskbar.empty { padding: 0; margin: 0; }
 
-#clock { font-weight: 600; padding: 0 16px; }
+#clock { font-weight: 600; padding: 0 14px; }
 
-#custom-updates.available { color: #3ddc84; }
-#custom-updates.none { padding: 0; margin: 0; background: transparent; border-color: transparent; }
+#custom-updates.available { color: #3ddc84; font-weight: 600; }
+#custom-updates.none { padding: 0; margin: 0; }
 
-#pulseaudio.muted, #network.disconnected, #bluetooth.off { color: #8b919c; }
-
+/* Quiet when off; warnings in warm colours. */
+#pulseaudio.muted, #network.disconnected, #bluetooth.off, #bluetooth.disabled { color: #8c929b; }
 #battery.charging { color: #3ddc84; }
 #battery.warning:not(.charging) { color: #f5c451; }
 #battery.critical:not(.charging) { color: #ff6b6b; }
+#temperature.critical { color: #ff6b6b; }
+#custom-dnd.on, #idle_inhibitor.activated { color: #3ddc84; }
 
-/* Your picture and name: one island. */
-#account { padding: 0 12px 0 5px; }
+/* Your picture and name. */
+#account { padding: 0 10px 0 4px; }
 #image.avatar { margin-right: 8px; }
-#custom-jace { font-weight: 600; padding: 0; background: transparent; border: none; margin: 0; }
+#custom-jace { font-weight: 600; padding: 0; margin: 0; background: transparent; }
 
-#custom-power:hover { background: #ff5f57; color: #ffffff; }
+#mpris.paused { color: #8c929b; }
 
-#custom-start:hover, #pulseaudio:hover, #network:hover, #bluetooth:hover,
-#battery:hover, #account:hover, #custom-updates:hover {
-  border-color: rgba(61, 220, 132, 0.5);
-}
-
-/* Now playing */
-#mpris { color: #e6e8eb; }
-#mpris.paused { color: #8b919c; }
-
-/* Camera, microphone or screen in use */
-#privacy { background: rgba(255, 107, 107, 0.18); border-color: rgba(255, 107, 107, 0.5); }
+/* Camera, microphone or screen in use: impossible to miss. */
+#privacy { background: rgba(255, 107, 107, 0.16); color: #ff8f8f; }
 #privacy-item { padding: 0 2px; }
 
-#custom-dnd.on, #idle_inhibitor.activated { color: #3ddc84; }
-#temperature.critical { color: #ff6b6b; }
-#clock:hover, #mpris:hover, #custom-clipboard:hover, #custom-dnd:hover { border-color: rgba(61, 220, 132, 0.5); }
+#custom-power { padding: 0 12px; }
+#custom-power:hover { background: #e5484d; color: #ffffff; }
+
+#tray > .needs-attention { background: rgba(255, 138, 101, 0.2); border-radius: 8px; }

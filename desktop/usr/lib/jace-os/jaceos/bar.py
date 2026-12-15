@@ -116,7 +116,7 @@ def waybar_config(cfg: dict) -> dict:
     defs = {
         "start": ("custom/start", {"format": "J", "tooltip-format": "Start (Windows key)",
                                    "on-click": "jace-menu", "on-click-right": "jace-settings"}),
-        "workspaces": ("ext/workspaces", {"format": "{name}", "on-click": "activate", "sort-by-id": True}),
+        "workspaces": ("ext/workspaces", {"format": "", "tooltip-format": "Desktop {name}", "on-click": "activate", "sort-by-id": True}),
         "taskbar": ("wlr/taskbar", {"format": "{icon}", "icon-size": 18, "tooltip-format": "{title}",
                                     "on-click": "minimize-raise", "on-click-middle": "close",
                                     "on-click-right": "maximize", "ignore-list": ["Waybar"],
@@ -179,9 +179,9 @@ def waybar_config(cfg: dict) -> dict:
                                    "on-click": "jace-power"}),
     }
     out = {"layer": "top", "position": cfg["position"], "height": SIZES.get(cfg["size"], 34),
-           "margin-top": 6 if cfg["position"] == "top" else 0,
-           "margin-bottom": 6 if cfg["position"] == "bottom" else 0,
-           "margin-left": 8, "margin-right": 8, "spacing": 6, "exclusive": True,
+           "margin-top": 8 if cfg["position"] == "top" else 0,
+           "margin-bottom": 8 if cfg["position"] == "bottom" else 0,
+           "margin-left": 10, "margin-right": 10, "spacing": 2, "exclusive": True,
            "modules-left": [], "modules-center": [], "modules-right": []}
     for mid in ORDER:
         if not cfg["modules"].get(mid):

@@ -8,42 +8,54 @@
 .jm-window, .jm-backdrop { background: transparent; }
 
 .jm-panel {
-  background-color: rgba(22, 24, 29, 0.96);   /* the start menu sets its own see-through level */
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 18px 18px 10px 18px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-  color: #e6e8eb;
+  background-color: rgba(19, 21, 26, 0.96);   /* the start menu sets its own see-through level */
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 20px 20px 12px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  color: #eceef1;
 }
 
 .jm-search {
-  min-height: 40px;
-  border-radius: 12px;
+  min-height: 44px;
+  border-radius: 14px;
   font-size: 1.05em;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
+.jm-search:focus-within { border-color: rgba(61, 220, 132, 0.55); background: rgba(255, 255, 255, 0.08); }
 
-.jm-heading { font-weight: 700; font-size: 1.05em; margin: 4px 6px 0 6px; }
-.jm-pill { border-radius: 999px; padding: 2px 12px; font-size: 0.9em; }
+.jm-heading { font-weight: 700; font-size: 0.95em; margin: 6px 8px 2px 8px; color: #c9ccd2; }
+.jm-pill {
+  border-radius: 999px; padding: 3px 12px; font-size: 0.88em;
+  background: rgba(255, 255, 255, 0.06); color: #c9ccd2;
+}
+.jm-pill:hover { background: rgba(255, 255, 255, 0.11); }
 
 .jm-app {
-  border-radius: 12px;
-  padding: 10px 6px;
+  border-radius: 14px;
+  padding: 12px 6px 10px 6px;
 }
 .jm-app:hover { background: rgba(255, 255, 255, 0.07); }
-.jm-app label { font-size: 0.9em; }
+.jm-app:focus-visible { outline: 2px solid rgba(61, 220, 132, 0.7); outline-offset: -2px; }
+.jm-app label { font-size: 0.88em; color: #dfe1e5; }
 
 .jm-letter {
-  color: #3ddc84;
+  color: #8c929b;
   font-weight: 700;
-  margin: 10px 10px 2px 10px;
+  font-size: 0.85em;
+  margin: 12px 10px 2px 10px;
 }
 
 .jm-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 12px;
+  margin-top: 4px;
 }
 .jm-account { border-radius: 12px; padding: 6px 10px; }
-.jm-round { min-width: 38px; min-height: 38px; }
+.jm-account:hover { background: rgba(255, 255, 255, 0.07); }
+.jm-round { min-width: 38px; min-height: 38px; border-radius: 12px; }
 
 /* --- settings --- */
 .jw-thumb { padding: 0; border-radius: 12px; border: 3px solid transparent; }
@@ -54,6 +66,7 @@
 .jc-list { background: transparent; }
 .jc-row { border-radius: 12px; margin: 2px 0; }
 .jc-row:hover, .jc-row:selected { background: rgba(255, 255, 255, 0.07); }
+.jc-row { padding: 4px 2px; }
 .jc-pinned { color: #3ddc84; }
 
 /* --- calendar (click the clock) --- */
@@ -82,11 +95,11 @@
 .js-mini trough, .js-mini block.filled { min-height: 6px; }
 
 /* --- desktop right-click menu --- */
-.jd-menu { padding: 6px; border-radius: 14px; }
+.jd-menu { padding: 6px; border-radius: 16px; }
 .jd-item { min-height: 36px; padding: 0 12px; border-radius: 9px; }
-.jd-item:hover, .jd-item:focus-visible { background: rgba(61, 220, 132, 0.16); }
-.jd-item:active { background: rgba(61, 220, 132, 0.26); }
-.jd-item image { color: #3ddc84; }
+.jd-item:hover, .jd-item:focus-visible { background: rgba(255, 255, 255, 0.08); }
+.jd-item:active { background: rgba(255, 255, 255, 0.13); }
+.jd-item image { color: #c9ccd2; }
 .jd-item label { font-weight: normal; }
 .jd-sep { margin: 5px 8px; background: rgba(255, 255, 255, 0.08); }
 

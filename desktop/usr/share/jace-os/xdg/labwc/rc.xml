@@ -23,7 +23,7 @@
     <name>Jace</name>
     <!-- Light icons for the dark menus (labwc doesn't recolor symbolic icons). -->
     <icon>Papirus-Dark</icon>
-    <cornerRadius>10</cornerRadius>
+    <cornerRadius>12</cornerRadius>
     <keepBorder>yes</keepBorder>
     <dropShadows>yes</dropShadows>
     <titlebar>

@@ -1,14 +1,14 @@
 # Jace OS notifications (mako)
-font=Inter 10
+font=Inter 10.5
 anchor=top-right
-margin=10,12
-width=360
-padding=12
+margin=12,14
+width=380
+padding=14,16
 border-size=1
-border-radius=12
-background-color=#1c1f26ee
-text-color=#e6e8eb
-border-color=#2f3540
+border-radius=16
+background-color=#1b1e24f2
+text-color=#eceef1
+border-color=#2e323b
 progress-color=over #3ddc84
 icons=1
 max-icon-size=48

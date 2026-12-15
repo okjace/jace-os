@@ -1,36 +1,70 @@
-/* The Jace OS look for GTK 4 and libadwaita apps (Settings, Files, Text Editor, …):
-   the Jace green, and rounder, roomier menus. Every user's ~/.config/gtk-4.0/gtk.css
-   imports this (jace-session adds the line); delete that line to turn it off. */
+/* The Jace OS look for GTK 4 and libadwaita apps (Settings, Files, Text Editor, …): calm
+   graphite surfaces in dark mode, the Jace green as the accent, and rounder, roomier lists,
+   buttons and menus. Every user's ~/.config/gtk-4.0/gtk.css imports this (jace-session adds
+   the line); delete that line to turn it off. */
 
 :root {
   --accent-bg-color: #1f9d5a;
   --accent-fg-color: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --accent-color: #3ddc84; }
+  :root {
+    --accent-color: #3ddc84;
+    --window-bg-color: #15171b;
+    --view-bg-color: #15171b;
+    --headerbar-bg-color: #15171b;
+    --headerbar-backdrop-color: #15171b;
+    --sidebar-bg-color: #1a1d22;
+    --sidebar-backdrop-color: #17191e;
+    --secondary-sidebar-bg-color: #17191e;
+    --card-bg-color: rgba(255, 255, 255, 0.045);
+    --dialog-bg-color: #1b1e24;
+    --popover-bg-color: #1f2228;
+    --thumbnail-bg-color: #1f2228;
+  }
 }
 @media (prefers-color-scheme: light) {
-  :root { --accent-color: #157a43; }
+  :root {
+    --accent-color: #157a43;
+    --window-bg-color: #f6f7f8;
+    --sidebar-bg-color: #eef0f2;
+  }
 }
+
+/* Lists and cards: rounder, with a hairline edge instead of a heavy one. */
+.boxed-list, .boxed-list-separate > row, list.content, .card { border-radius: 14px; }
+.boxed-list > row:first-child { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+.boxed-list > row:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+
+/* Buttons and entries. */
+button { border-radius: 10px; }
+button.pill { border-radius: 999px; }
+button.circular, button.osd.circular { border-radius: 999px; }
+entry, spinbutton, .entry { border-radius: 10px; }
+
+/* Sidebars (Settings, Files): roomy rows with a soft selection. */
+.navigation-sidebar > row { border-radius: 10px; margin: 1px 6px; min-height: 38px; }
+.navigation-sidebar > row:selected { background-color: alpha(currentColor, 0.1); }
+.navigation-sidebar > row:selected image { color: var(--accent-color); }
 
 /* Menus: right-click menus, ⋮ menus and drop-downs. */
 popover > contents {
-  border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 0 0 1px alpha(currentColor, 0.09);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34), 0 0 0 1px alpha(currentColor, 0.08);
 }
 popover.menu > contents { padding: 6px; }
 popover.menu modelbutton {
   min-height: 34px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 10px;
   transition: background-color 120ms ease;
 }
 popover.menu modelbutton:hover,
-popover.menu modelbutton:selected {
-  background-color: color-mix(in srgb, var(--accent-color) 16%, transparent);
-}
-popover.menu modelbutton:active {
-  background-color: color-mix(in srgb, var(--accent-color) 26%, transparent);
-}
+popover.menu modelbutton:selected { background-color: alpha(currentColor, 0.08); }
+popover.menu modelbutton:active { background-color: alpha(currentColor, 0.13); }
 popover.menu separator { margin: 5px 6px; }
-popover.menu label.title { font-weight: 700; color: var(--accent-color); }
+popover.menu label.title { font-weight: 700; color: alpha(currentColor, 0.6); }
+
+/* Dialogs and toasts. */
+dialog.alert > .dialog-contents, window.dialog.message { border-radius: 18px; }
+toast { border-radius: 14px; }
