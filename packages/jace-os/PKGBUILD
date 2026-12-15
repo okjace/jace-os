@@ -31,6 +31,11 @@ depends=(
   pacman-contrib archlinux-keyring flatpak curl pciutils less base-devel squashfs-tools fuse2 shared-mime-info
   # Virus protection
   clamav
+  # Memory: compressed swap in RAM, and closing the biggest app before the computer freezes
+  zram-generator earlyoom
+  # Apps from anywhere: Windows (Proton with DXVK, through jace-windows; umu-launcher comes from
+  # multilib, so add-apps installs it), Android (Waydroid) and other Linux systems (distrobox)
+  winetricks icoutils gamemode waydroid distrobox podman
   # The AUR (yay-bin, from the Jace OS repository); Jace Store's AUR source uses it
   yay
   # Everyday apps (modern GNOME apps: GTK 4 + libadwaita)

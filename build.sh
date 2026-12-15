@@ -48,6 +48,8 @@ grep -Ev '^\s*(#|$)' archiso/packages.x86_64 | sort -u > "$profile/packages.x86_
 
 # The local Jace OS repository.
 cp "$releng/pacman.conf" "$profile/pacman.conf"
+# multilib: 32-bit libraries for Windows games (and umu-launcher); installed systems get this file.
+sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' "$profile/pacman.conf"
 printf '\n[jace-os]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$repo" >> "$profile/pacman.conf"
 
 # The boot splash: Plymouth in the initramfs, "quiet splash" on every boot entry.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows App
+Comment=Run Windows programs and games (Proton, with Vulkan graphics)
+Exec=jace-windows %f
+Icon=wine
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;application/vnd.microsoft.portable-executable;application/x-wine-extension-msp;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Android App
+Exec=jace-android install %f
+Icon=waydroid
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.android.package-archive;

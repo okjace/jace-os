@@ -1,4 +1,18 @@
+# Memory settings and the services that need them; and multilib (32-bit libraries for Windows
+# games and umu-launcher), which a new Arch install has turned off.
+setup_system() {
+  if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+    sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' /etc/pacman.conf
+  fi
+  systemctl daemon-reload >/dev/null 2>&1
+  sysctl --system >/dev/null 2>&1
+  systemd-tmpfiles --create /usr/lib/tmpfiles.d/jace-os-memory.conf >/dev/null 2>&1
+  systemctl start systemd-zram-setup@zram0.service >/dev/null 2>&1 || true
+  systemctl enable --now earlyoom.service >/dev/null 2>&1 || true
+}
+
 post_install() {
+  setup_system
   # Turn on the login screen, automatic updates, Wi-Fi, Bluetooth and power modes.
   systemctl enable greetd.service jace-update.timer NetworkManager.service \
     bluetooth.service power-profiles-daemon.service >/dev/null 2>&1
@@ -28,6 +42,7 @@ fix_homes() {
 
 post_upgrade() {
   fix_homes
+  setup_system
   install -m644 /usr/lib/jace-os/os-release /etc/os-release
   systemd-tmpfiles --create /usr/lib/tmpfiles.d/jace-os.conf >/dev/null 2>&1
   plymouth-set-default-theme jace-os >/dev/null 2>&1 || true

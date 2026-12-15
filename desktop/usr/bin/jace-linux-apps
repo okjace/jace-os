@@ -1,0 +1,98 @@
+#!/bin/bash
+# Apps from other Linux systems on Jace OS (like blendOS): each system runs in its own
+# container (distrobox and podman), its apps are added to your start menu, and they see your
+# home folder. Nothing in Jace OS itself changes.
+#
+#   jace-linux-apps install <system> <package>   e.g. install ubuntu vlc
+#   jace-linux-apps remove <system> <package>
+#   jace-linux-apps systems                      the systems you can use
+#   jace-linux-apps list                         the systems set up here
+#   jace-linux-apps delete <system>              remove a system and every app from it
+#
+# Systems: ubuntu, debian, fedora, opensuse, alpine, arch (the AUR without yay on Jace OS).
+set -uo pipefail
+
+image() {
+  case "$1" in
+    ubuntu)   echo docker.io/library/ubuntu:24.04 ;;
+    debian)   echo docker.io/library/debian:stable ;;
+    fedora)   echo registry.fedoraproject.org/fedora-toolbox:latest ;;
+    opensuse) echo registry.opensuse.org/opensuse/tumbleweed:latest ;;
+    alpine)   echo docker.io/library/alpine:latest ;;
+    arch)     echo docker.io/library/archlinux:latest ;;
+    *) return 1 ;;
+  esac
+}
+box() { echo "jace-$1"; }
+inside() { local sys=$1; shift; distrobox enter -n "$(box "$sys")" -- "$@"; }
+
+pm() { # system action package…
+  local sys=$1 act=$2; shift 2
+  case "$sys:$act" in
+    ubuntu:install|debian:install) inside "$sys" sudo sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"' sh "$@" ;;
+    ubuntu:remove|debian:remove)   inside "$sys" sudo apt-get remove -y "$@" ;;
+    fedora:install)   inside "$sys" sudo dnf install -y "$@" ;;
+    fedora:remove)    inside "$sys" sudo dnf remove -y "$@" ;;
+    opensuse:install) inside "$sys" sudo zypper --non-interactive install "$@" ;;
+    opensuse:remove)  inside "$sys" sudo zypper --non-interactive remove "$@" ;;
+    alpine:install)   inside "$sys" sudo apk add "$@" ;;
+    alpine:remove)    inside "$sys" sudo apk del "$@" ;;
+    arch:install)     inside "$sys" sudo pacman -Syu --noconfirm --needed "$@" ;;
+    arch:remove)      inside "$sys" sudo pacman -Rns --noconfirm "$@" ;;
+  esac
+}
+
+files_of() { # system package: the files it installed
+  case "$1" in
+    ubuntu|debian) inside "$1" dpkg -L "$2" ;;
+    fedora|opensuse) inside "$1" rpm -ql "$2" ;;
+    alpine) inside "$1" apk info -L "$2" | sed 's|^|/|' ;;
+    arch) inside "$1" pacman -Qlq "$2" ;;
+  esac 2>/dev/null
+}
+
+export_apps() { # system package: its menu entries, or else its commands (in ~/.local/bin)
+  local sys=$1 pkg=$2 files apps=0 f
+  files=$(files_of "$sys" "$pkg")
+  for f in $(grep -E '^/usr/share/applications/[^/]+\.desktop$' <<<"$files"); do
+    inside "$sys" distrobox-export --app "$(basename "$f" .desktop)" && apps=$((apps + 1))
+  done
+  if [ $apps -eq 0 ]; then
+    mkdir -p "$HOME/.local/bin"
+    for f in $(grep -E '^/usr/bin/[^/]+$' <<<"$files"); do
+      inside "$sys" distrobox-export --bin "$f" --export-path "$HOME/.local/bin"
+    done
+  fi
+}
+
+case "${1:-}" in
+  systems) printf '%s\n' ubuntu debian fedora opensuse alpine arch ;;
+  list) distrobox list --no-color 2>/dev/null | awk -F'|' 'NR > 1 {gsub(/ /, "", $2); if ($2 ~ /^jace-/) print substr($2, 6)}' ;;
+  install)
+    sys=${2:?system}; pkg=${3:?package}
+    img=$(image "$sys") || { echo "Unknown system: $sys (see: jace-linux-apps systems)"; exit 2; }
+    if ! distrobox list --no-color 2>/dev/null | grep -q " $(box "$sys") "; then
+      echo "==> Setting up $sys (the first time downloads it)"
+      distrobox create --yes --name "$(box "$sys")" --image "$img" || exit 1
+    fi
+    echo "==> Installing $pkg from $sys"
+    pm "$sys" install "$pkg" || exit 1
+    export_apps "$sys" "$pkg"
+    notify-send -a "Linux apps" "Linux apps" "$pkg from $sys is installed. It's in the start menu." 2>/dev/null
+    echo "==> Done: $pkg from $sys is in your start menu." ;;
+  remove)
+    sys=${2:?system}; pkg=${3:?package}
+    for f in $(files_of "$sys" "$pkg" | grep -E '^/usr/share/applications/[^/]+\.desktop$'); do
+      inside "$sys" distrobox-export --app "$(basename "$f" .desktop)" --delete
+    done
+    for f in $(files_of "$sys" "$pkg" | grep -E '^/usr/bin/[^/]+$'); do
+      inside "$sys" distrobox-export --bin "$f" --export-path "$HOME/.local/bin" --delete
+    done
+    pm "$sys" remove "$pkg" ;;
+  delete)
+    sys=${2:?system}
+    rm -f "$HOME"/.local/share/applications/"$(box "$sys")"-*.desktop
+    distrobox rm --force "$(box "$sys")" ;;
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

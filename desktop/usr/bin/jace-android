@@ -1,0 +1,62 @@
+#!/bin/bash
+# Android apps on Jace OS, with Waydroid (a whole Android running next to your desktop; its
+# apps show up in the start menu by themselves).
+#
+#   jace-android setup [--no-play]  set it up (asks for your password): downloads Android with
+#                                   the Google Play Store (--no-play: without Google apps)
+#   jace-android status             ready | not-set-up
+#   jace-android open               show Android full screen
+#   jace-android install <app.apk>  install an Android app (double-clicking an .apk does this)
+#   jace-android stop               stop Android (frees its memory)
+#   jace-android remove             remove Android and all its apps and data (asks for your password)
+set -uo pipefail
+
+notify() { notify-send -a "Android apps" -i waydroid "Android apps" "$1" 2>/dev/null || true; }
+ready() { [ -e /var/lib/waydroid/waydroid.cfg ] && [ -d /var/lib/waydroid/images ] || [ -e /var/lib/waydroid/images/system.img ]; }
+
+start_session() {
+  ready || { notify "Set up Android apps first, in Settings → Apps."; exit 1; }
+  if ! waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING'; then
+    (waydroid session start >/dev/null 2>&1 &)
+    for _ in $(seq 60); do
+      waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING' && break
+      sleep 1
+    done
+    sleep 3                       # Android itself is still starting
+  fi
+}
+
+case "${1:-}" in
+  setup)
+    if [ "$(id -u)" -ne 0 ]; then exec pkexec "$0" "$@"; fi
+    variant=GAPPS
+    [ "${2:-}" = --no-play ] && variant=VANILLA
+    echo "@@ 0 90 Downloading Android (about 1 GB)"
+    waydroid init -f -s "$variant" || exit 1
+    echo "@@ 90 100 Starting Android"
+    systemctl enable --now waydroid-container.service
+    echo "@@ 100 100 Done" ;;
+  status)
+    ready && echo ready || echo not-set-up ;;
+  open)
+    start_session
+    exec waydroid show-full-ui ;;
+  install)
+    apk=${2:?an .apk file}
+    start_session
+    if waydroid app install "$apk"; then
+      notify "$(basename "$apk") is installed. It's in the start menu."
+    else
+      notify "Couldn't install $(basename "$apk")."
+      exit 1
+    fi ;;
+  stop)
+    waydroid session stop ;;
+  remove)
+    if [ "$(id -u)" -ne 0 ]; then exec pkexec "$0" "$@"; fi
+    systemctl disable --now waydroid-container.service
+    rm -rf /var/lib/waydroid
+    for home in /home/*; do rm -rf "$home/.local/share/waydroid" "$home"/.local/share/applications/waydroid.*.desktop; done ;;
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

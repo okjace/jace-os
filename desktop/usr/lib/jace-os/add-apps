@@ -2,6 +2,7 @@
 # Apps that became part of Jace OS after you installed it, added by an update:
 #   OneClient (replaced Jace Launcher)   oneclient-bin
 #   LibreWolf (the default browser now)  librewolf-bin
+#   Windows apps: umu-launcher (Proton) and 32-bit graphics drivers, from multilib
 # Each is installed once, and only if this computer doesn't have it already: an AppImage,
 # a Flatpak or another package you have is kept as it is, and nothing is added. If you
 # remove one later, it isn't put back. Run as root by jace-update.
@@ -45,4 +46,19 @@ add() { # package app-name
 
 add oneclient-bin OneClient
 add librewolf-bin LibreWolf
+
+# Windows apps and games (jace-windows): Proton through umu, with Vulkan graphics (DXVK and
+# VKD3D-Proton, not WineD3D) for 32-bit games too. multilib was just turned on by the update.
+if [ ! -e "$state/added-windows-support" ] && grep -q '^\[multilib\]' /etc/pacman.conf; then
+  echo "==> Installing Windows app support"
+  pacman -Sy --noconfirm >/dev/null 2>&1
+  want=(umu-launcher lib32-mesa lib32-vulkan-icd-loader lib32-gamemode)
+  lspci 2>/dev/null | grep -qi 'vga.*intel\|3d.*intel' && want+=(lib32-vulkan-intel)
+  lspci 2>/dev/null | grep -qiE '(vga|3d).*(amd|ati)' && want+=(lib32-vulkan-radeon)
+  if pacman -S --needed --noconfirm "${want[@]}"; then
+    touch "$state/added-windows-support"
+  else
+    echo "    couldn't install it now; trying again at the next update"
+  fi
+fi
 exit 0

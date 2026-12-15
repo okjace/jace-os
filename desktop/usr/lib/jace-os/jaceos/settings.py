@@ -45,6 +45,7 @@ PAGES = [
     ("datetime", "Date & time", "preferences-system-time-symbolic"),
     ("language", "Language", "preferences-desktop-locale-symbolic"),
     ("apps", "Apps", "application-x-addon-symbolic"),
+    ("anyapps", "Windows & Android apps", "applications-games-symbolic"),
     ("storage", "Storage", "drive-harddisk-symbolic"),
     ("users", "Users", "system-users-symbolic"),
     ("face", "Face unlock", "camera-web-symbolic"),
@@ -2492,6 +2493,127 @@ class SettingsWindow(Adw.ApplicationWindow):
         return page
 
     # --- Apps --------------------------------------------------------------------------------------
+
+    # --- Apps from anywhere: Windows, Android and other Linux systems -------------------------------
+
+    def page_anyapps(self):
+        page = Adw.PreferencesPage()
+        self._apps_from_anywhere(page)
+        return page
+
+    def _apps_from_anywhere(self, page):
+        from jaceos import windows
+        # Windows
+        wg = Adw.PreferencesGroup(title="Windows apps and games",
+                                  description="Double-click a .exe or .msi, or pick one here. Games draw with "
+                                              "DXVK and VKD3D-Proton on Vulkan, not WineD3D, so demanding games "
+                                              "run smoothly instead of crashing.")
+        if not which("umu-run"):
+            wg.add(plain_row(title="Getting ready", subtitle="Windows app support installs with the next update "
+                                                             "(Settings → Updates)"))
+        wg.add(button_row("Run a Windows app or installer", "Installed apps are added to your start menu",
+                          "Choose…", self._windows_pick, suggested=True, icon="wine"))
+        wg.add(link_row("Windows drive (C:)", "Your Windows apps' files", ["jace-windows", "--drive"],
+                        "drive-harddisk-symbolic"))
+        for entry in windows.menu_entries():
+            info = Gio.DesktopAppInfo.new_from_filename(str(entry))
+            if not info:
+                continue
+            row = plain_row(title=info.get_name(), subtitle="Windows app")
+            if info.get_icon():
+                row.add_prefix(Gtk.Image(gicon=info.get_icon(), pixel_size=32))
+            b = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+            b.connect("clicked", lambda _b, i=info: i.launch([], None))
+            row.add_suffix(b)
+            rm = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
+                            tooltip_text="Remove from the start menu")
+            rm.connect("clicked", lambda _b, f=entry: (f.unlink(missing_ok=True), self.reload()))
+            row.add_suffix(rm)
+            wg.add(row)
+        page.add(wg)
+
+        # Android
+        ag = Adw.PreferencesGroup(title="Android apps",
+                                  description="A whole Android runs next to your desktop (Waydroid). Its apps "
+                                              "show up in the start menu; double-click an .apk to install one.")
+        ready = run(["jace-android", "status"]).strip() == "ready" if which("jace-android") else False
+        if ready:
+            ag.add(button_row("Android", "Open the Play Store and your Android apps", "Open",
+                              lambda: spawn(["jace-android", "open"]), suggested=True, icon="waydroid"))
+            ag.add(button_row("Install an Android app (.apk)", None, "Choose…", self._android_pick))
+            ag.add(button_row("Stop Android", "Frees the memory it uses until you open an Android app again",
+                              "Stop", lambda: spawn(["jace-android", "stop"])))
+        else:
+            ag.add(button_row("Set up Android apps", "Downloads Android with the Google Play Store (about 1 GB)",
+                              "Set up", lambda: self._run_in_terminal(["jace-android", "setup"]),
+                              suggested=True, icon="waydroid"))
+        page.add(ag)
+
+        # Other Linux systems
+        lg = Adw.PreferencesGroup(title="Apps from other Linux systems",
+                                  description="Install apps made for Ubuntu, Debian, Fedora and more. Each system "
+                                              "runs in its own container, sees your home folder, and its apps are "
+                                              "added to your start menu.")
+        systems = ["ubuntu", "debian", "fedora", "opensuse", "alpine", "arch"]
+        names = ["Ubuntu", "Debian", "Fedora", "openSUSE", "Alpine", "Arch Linux"]
+        pick = Adw.ComboRow(title="System", model=Gtk.StringList.new(names))
+        pkg = Adw.EntryRow(title="Package name (for example: vlc)")
+        go = Gtk.Button(label="Install", valign=Gtk.Align.CENTER, css_classes=["suggested-action"])
+        go.connect("clicked", lambda *_: pkg.get_text().strip() and self._run_in_terminal(
+            ["jace-linux-apps", "install", systems[pick.get_selected()], pkg.get_text().strip()]))
+        pkg.connect("entry-activated", lambda *_: go.emit("clicked"))
+        pkg.add_suffix(go)
+        lg.add(pick)
+        lg.add(pkg)
+        for sysname in run(["jace-linux-apps", "list"]).split() if which("jace-linux-apps") else []:
+            label = names[systems.index(sysname)] if sysname in systems else sysname
+            lg.add(button_row(label, "Set up on this computer", "Remove",
+                              lambda s=sysname: self._run_in_terminal(["jace-linux-apps", "delete", s])))
+        page.add(lg)
+
+    def _run_in_terminal(self, cmd):
+        """Long jobs with their own progress (downloads, package managers) run in a terminal window;
+        this page updates when it's done."""
+        background(lambda: subprocess.run(["jace-terminal", "--", "sh", "-c",
+                                           '"$@"; echo; echo "Done. You can close this window."; read -r _', "sh",
+                                           *cmd]),
+                   lambda _r: self.current == "anyapps" and self.reload())
+
+    def _windows_pick(self):
+        f = Gtk.FileFilter(name="Windows apps and installers")
+        for p in ("*.exe", "*.EXE", "*.msi", "*.MSI"):
+            f.add_pattern(p)
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(f)
+        dialog = Gtk.FileDialog(title="Choose a Windows app or installer", filters=filters,
+                                initial_folder=Gio.File.new_for_path(str(Path.home() / "Downloads")))
+
+        def chosen(d, res):
+            try:
+                file = d.open_finish(res)
+            except GLib.Error:
+                return
+            background(lambda: subprocess.run(["jace-windows", file.get_path()]),
+                       lambda _r: self.current == "anyapps" and self.reload())
+            self.toast("Starting it with Proton…")
+        dialog.open(self, None, chosen)
+
+    def _android_pick(self):
+        f = Gtk.FileFilter(name="Android apps")
+        f.add_pattern("*.apk")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(f)
+        dialog = Gtk.FileDialog(title="Choose an Android app", filters=filters,
+                                initial_folder=Gio.File.new_for_path(str(Path.home() / "Downloads")))
+
+        def chosen(d, res):
+            try:
+                file = d.open_finish(res)
+            except GLib.Error:
+                return
+            spawn(["jace-android", "install", file.get_path()])
+            self.toast("Installing it in Android…")
+        dialog.open(self, None, chosen)
 
     def page_apps(self):
         page = Adw.PreferencesPage()
