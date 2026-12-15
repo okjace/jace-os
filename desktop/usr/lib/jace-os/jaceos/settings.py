@@ -2538,8 +2538,23 @@ class SettingsWindow(Adw.ApplicationWindow):
                                               "show up in the start menu; double-click an .apk to install one.")
         ready = run(["jace-android", "status"]).strip() == "ready" if which("jace-android") else False
         if ready:
-            ag.add(button_row("Android", "Open the Play Store and your Android apps", "Open",
+            play = run(["jace-android", "play"]).strip() == "google-play"
+            ag.add(button_row("Android", "Open the Play Store and your Android apps" if play else
+                              "Open your Android apps", "Open",
                               lambda: spawn(["jace-android", "open"]), suggested=True, icon="waydroid"))
+            if play:
+                ag.add(button_row("Register with Google", "Once, so the Google Play Store lets you sign in "
+                                  "(Google only allows devices it knows). Copies your Android's ID and opens "
+                                  "Google's page: paste it there and click Register.", "Register…",
+                                  lambda: background(lambda: run(["jace-android", "register"], timeout=180),
+                                                     lambda r: self.toast("Google ID copied: paste it on Google's "
+                                                                          "page" if (r or "").strip() else
+                                                                          "Open Android once, then try again")),
+                                  icon="google-play"))
+            else:
+                ag.add(button_row("Add the Google Play Store", "Downloads Android again with Google's apps "
+                                  "(about 1 GB). Your Android apps and their data are removed.", "Add…",
+                                  lambda: self._run_in_terminal(["jace-android", "setup"])))
             ag.add(button_row("Install an Android app (.apk)", None, "Choose…", self._android_pick))
             ag.add(button_row("Stop Android", "Frees the memory it uses until you open an Android app again",
                               "Stop", lambda: spawn(["jace-android", "stop"])))

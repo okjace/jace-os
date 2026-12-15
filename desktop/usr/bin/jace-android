@@ -5,6 +5,9 @@
 #   jace-android setup [--no-play]  set it up (asks for your password): downloads Android with
 #                                   the Google Play Store (--no-play: without Google apps)
 #   jace-android status             ready | not-set-up
+#   jace-android play               google-play | no-google-play (which Android it is)
+#   jace-android register           let the Play Store sign in: shows this Android's Google ID and
+#                                   opens Google's page to register it (once; asks for your password)
 #   jace-android open               show Android full screen
 #   jace-android install <app.apk>  install an Android app (double-clicking an .apk does this)
 #   jace-android stop               stop Android (frees its memory)
@@ -35,9 +38,43 @@ case "${1:-}" in
     waydroid init -f -s "$variant" || exit 1
     echo "@@ 90 100 Starting Android"
     systemctl enable --now waydroid-container.service
-    echo "@@ 100 100 Done" ;;
+    echo "@@ 100 100 Done"
+    if [ "$variant" = GAPPS ]; then
+      echo
+      echo "Android with the Google Play Store is ready. To sign in to the Play Store, register"
+      echo "this Android with Google once: Settings → Windows & Android apps → Register with Google."
+    fi ;;
   status)
     ready && echo ready || echo not-set-up ;;
+  play)
+    grep -q 'GAPPS' /var/lib/waydroid/waydroid.cfg 2>/dev/null && echo google-play || echo no-google-play ;;
+  register)
+    # Google only lets the Play Store sign in on devices it knows. Waydroid's Android isn't one
+    # until its Google ID is registered at google.com/android/uncertified (free, once).
+    if [ "$(id -u)" -ne 0 ]; then
+      start_session
+      id=$(pkexec "$0" register --id) || { notify "Couldn't read the Google ID. Open Android once, then try again."; exit 1; }
+      [ -n "$id" ] || { notify "Android isn't ready yet. Open Android once, then try again."; exit 1; }
+      printf '%s' "$id" | wl-copy 2>/dev/null
+      notify "Your Android's Google ID is copied: $id. Paste it on Google's page and click Register. The Play Store works a few minutes later (restart Android)."
+      xdg-open "https://www.google.com/android/uncertified" >/dev/null 2>&1 &
+      echo "$id"
+      exit 0
+    fi
+    [ "${2:-}" = --id ] && [ -n "${PKEXEC_UID:-}" ] || exit 2
+    home=$(getent passwd "$PKEXEC_UID" | cut -d: -f6)      # only the person who asked
+    # Android's Google services keep the ID in a database in your Waydroid data (only root may
+    # read it). A copy is read, so a running Android isn't disturbed.
+    db="$home/.local/share/waydroid/data/data/com.google.android.gsf/databases/gservices.db"
+    [ -e "$db" ] || exit 1
+    tmp=$(mktemp -d)
+    cp "$db"* "$tmp/" 2>/dev/null
+    python3 - "$tmp/gservices.db" <<'PY'
+import sqlite3, sys
+row = sqlite3.connect(sys.argv[1]).execute("select value from main where name = 'android_id'").fetchone()
+print(row[0] if row else "")
+PY
+    rm -rf "$tmp" ;;
   open)
     start_session
     exec waydroid show-full-ui ;;
