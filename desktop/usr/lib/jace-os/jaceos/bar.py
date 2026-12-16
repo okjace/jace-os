@@ -63,7 +63,7 @@ APP_ID_ENTRIES = {
     "io.github.okjace.JaceGames": "jace-live",
     "org.jaceos.Settings": "jace-settings",
     "org.jaceos.Installer": "jace-welcome",
-    "org.jaceos.Migrate": "librewolf",
+    "org.jaceos.Migrate": "jace-browser",
     "zen": "zen",
 }
 

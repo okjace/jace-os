@@ -39,7 +39,7 @@ DEFAULTS = {
     "start_on_all_apps": False,
     "opacity": 0.94,
     "pinned": [
-        "librewolf.desktop",
+        "jace-browser.desktop",
         "oneclient.desktop",
         "jace-social.desktop",
         "jace-store.desktop",
@@ -77,7 +77,8 @@ def load_config() -> dict:
         pass
     # Pins of apps Jace OS replaced move to the new app once the old one is gone.
     replaced = {"thunar.desktop": "org.gnome.Nautilus.desktop", "foot.desktop": "org.gnome.Ptyxis.desktop",
-                "mpv.desktop": "org.gnome.Showtime.desktop", "zen.desktop": "jace-browser.desktop"}
+                "mpv.desktop": "org.gnome.Showtime.desktop", "zen.desktop": "jace-browser.desktop",
+                "librewolf.desktop": "jace-browser.desktop"}
     # OneClient replaced Jace Launcher; yours may be the AppImage, a Flatpak or the package.
     oneclient = oneclient_id()
     if oneclient:
@@ -90,16 +91,14 @@ def load_config() -> dict:
         if app_id not in pinned:
             pinned.append(app_id)
     cfg["pinned"] = pinned
-    # LibreWolf (the default browser) gets pinned once, in Jace Browser's or Zen's place if one
-    # of them is pinned; unpinning it later sticks.
-    librewolf = librewolf_id()
-    if librewolf and librewolf != "librewolf.desktop" and "librewolf.desktop" in pinned:
-        pinned[pinned.index("librewolf.desktop")] = librewolf          # yours is the Flatpak
-    if not cfg.get("librewolf_pinned") and librewolf:
-        if librewolf not in pinned:
-            at = next((pinned.index(b) for b in ("jace-browser.desktop", "zen.desktop") if b in pinned), 0)
-            pinned.insert(at, librewolf)
-        cfg["librewolf_pinned"] = True
+    # Jace Browser (the default browser again) gets pinned once, in LibreWolf's or Zen's place
+    # if one of them is pinned; unpinning it later sticks.
+    if not cfg.get("jace_browser_pinned_again") and app_by_id("jace-browser.desktop") is not None:
+        if "jace-browser.desktop" not in pinned:
+            wolf = librewolf_id()
+            at = next((pinned.index(b) for b in (wolf, "librewolf.desktop", "zen.desktop") if b in pinned), 0)
+            pinned.insert(at, "jace-browser.desktop")
+        cfg["jace_browser_pinned_again"] = True
         cfg["browser_pinned"] = True
         try:
             _file().write_text(json.dumps(cfg, indent=2))

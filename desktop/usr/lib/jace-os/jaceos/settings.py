@@ -934,7 +934,7 @@ class SettingsWindow(Adw.ApplicationWindow):
                 self.toast("The update didn't finish; see Details" if state["failed"] else "Updates installed")
                 self.update_actions.set_sensitive(True)
                 if not state["failed"]:
-                    # New apps (LibreWolf, OneClient) may have replaced old ones: ask about those now,
+                    # New apps (Jace Browser, OneClient) may have replaced old ones: ask about those now,
                     # not at the next sign-in.
                     spawn(["jace-migrate"])
                     GLib.timeout_add_seconds(3, lambda: (self.current == "updates" and self.show("updates"),
@@ -3222,7 +3222,7 @@ class SettingsWindow(Adw.ApplicationWindow):
     # and the "you've seen this" notes (welcome, migrations) stay.
     RESET_PATHS = ["~/.config/labwc", "~/.config/waybar", "~/.config/mako", "~/.config/gtklock",
                    "~/.config/fuzzel", "~/.cache/jace-os"]
-    RESET_KEEP = {"welcome-done", "my-apps-seeded", "migrated-jace-browser", "migrated-librewolf", "hide-replaced-apps"}
+    RESET_KEEP = {"welcome-done", "my-apps-seeded", "migrated-jace-browser", "migrated-librewolf", "jace-browser-again", "hide-replaced-apps"}
 
     def _reset_settings(self):
         d = Adw.AlertDialog(heading="Reset your settings?",
