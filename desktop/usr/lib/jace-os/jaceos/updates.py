@@ -252,13 +252,13 @@ def appimage_path(key: str) -> Path | None:
     return None
 
 
-def appimage_releases(key: str) -> list[tuple[str, float, int]]:
-    """[(version, published time, AppImage size)], newest first, cached for 15 minutes."""
+def appimage_releases(key: str) -> list[tuple[str, float, int, str]]:
+    """[(version, published time, AppImage size, its sha256)], newest first, cached for 15 minutes."""
     repo, prefix, file = APPIMAGES[key][2], APPIMAGES[key][3], APPIMAGES[key][4]
     cache = _release_cache().with_name(f"appimage-{key}.json")
     try:
         data = json.loads(cache.read_text())
-        if time.time() - data["time"] < RELEASE_CACHE_SECONDS:
+        if time.time() - data["time"] < RELEASE_CACHE_SECONDS and all(len(x) == 4 for x in data["releases"]):
             return [tuple(x) for x in data["releases"]]
     except (OSError, ValueError, KeyError):
         data = {}
@@ -274,11 +274,12 @@ def appimage_releases(key: str) -> list[tuple[str, float, int]]:
                 continue
             when = time.mktime(time.strptime(rel["published_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
             v = tag[len(prefix):]
-            size = next((a.get("size", 0) for a in rel.get("assets", []) if a.get("name") == file.format(v=v)), 0)
-            if size:                    # only releases that have an AppImage
-                out.append((v, when, size))
+            asset = next((a for a in rel.get("assets", []) if a.get("name") == file.format(v=v)), None)
+            if asset:                   # only releases that have an AppImage
+                digest = (asset.get("digest") or "").removeprefix("sha256:")
+                out.append((v, when, asset.get("size", 0), digest))
     except (OSError, ValueError, KeyError):
-        return [tuple(x) for x in data.get("releases", [])]
+        return [tuple(x) for x in data.get("releases", []) if len(x) == 4]
     try:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"time": time.time(), "releases": out}))
@@ -305,7 +306,7 @@ def _build_time(path: Path) -> float | None:
 def appimage_version(key: str, path: Path) -> str:
     """The version of your AppImage: what Jace OS last put there, else the release it was built for."""
     st = path.stat()
-    stamp = f"{st.st_size}:{int(st.st_mtime)}"
+    stamp = f"{st.st_size}:{int(st.st_mtime)}:sha256"
     try:
         known = json.loads(_appimage_state().read_text())
     except (OSError, ValueError):
@@ -313,19 +314,33 @@ def appimage_version(key: str, path: Path) -> str:
     entry = known.get(str(path))
     if entry and entry.get("stamp") == stamp:
         return entry["version"]
-    built = _build_time(path)
     rels = appimage_releases(key)
     version = ""
-    same_size = [v for v, _when, size in rels if size == st.st_size]
-    if same_size:
-        version = same_size[0]
-    elif built and rels:
-        # The first release published after it was built (releases are built, then published).
-        after = [v for v, when, _size in rels if when >= built]
+    # The release whose AppImage is exactly this file (GitHub keeps each file's sha256; sizes
+    # alone can't tell releases apart, they're often the same).
+    digest = _sha256(path)
+    same = [v for v, _when, _size, d in rels if d and d == digest]
+    if same:
+        version = same[0]
+    elif rels and not any(d for *_x, d in rels) and (built := _build_time(path)):
+        # No checksums to go by: the first release published after it was built.
+        after = [v for v, when, _size, _d in rels if when >= built]
         version = after[-1] if after else rels[0][0]
     if version:
         _remember_appimage(path, version)
     return version
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as f:
+            while chunk := f.read(1 << 20):
+                h.update(chunk)
+    except OSError:
+        return ""
+    return h.hexdigest()
 
 
 def _remember_appimage(path: Path, version: str):
@@ -335,7 +350,7 @@ def _remember_appimage(path: Path, version: str):
     except (OSError, ValueError):
         known = {}
     st = path.stat()
-    known[str(path)] = {"stamp": f"{st.st_size}:{int(st.st_mtime)}", "version": version}
+    known[str(path)] = {"stamp": f"{st.st_size}:{int(st.st_mtime)}:sha256", "version": version}
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(known, indent=2))
@@ -367,7 +382,7 @@ def update_appimage(key: str, lo: int = 0, hi: int = 100) -> bool:
     if not path or not rels:
         print(f"Couldn't find {name}'s AppImage or its newest release.", flush=True)
         return False
-    v = rels[0][0]
+    v, _when, _size, digest = rels[0]
     url = f"https://github.com/{repo}/releases/download/{prefix}{v}/{file.format(v=v)}"
     print(f"@@ {lo} {hi} Downloading {name} {v}", flush=True)
     print(url, flush=True)
@@ -388,6 +403,8 @@ def update_appimage(key: str, lo: int = 0, hi: int = 100) -> bool:
         with open(tmp, "rb") as f:
             if f.read(4) != b"\x7fELF":
                 raise OSError("that isn't an AppImage")
+        if digest and _sha256(tmp) != digest:
+            raise OSError("the download doesn't match the release (checksum)")
         tmp.chmod(0o755)
         os.replace(tmp, path)           # all at once: never a half-written app
     except OSError as e:
