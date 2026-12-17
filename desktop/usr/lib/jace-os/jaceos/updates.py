@@ -218,6 +218,204 @@ def installed_version(pkg: str) -> str:
     return out[1] if len(out) == 2 else ""
 
 
+# Jace apps you have as an AppImage instead of Jace OS's package (in ~/Applications, with a
+# start menu entry): updated in place, as you, from the app's GitHub release. Your settings
+# and data live in your home folder, not in the AppImage, so they're kept.
+#   key: (name, package it stands in for, GitHub repo, tag prefix, release file, icon)
+APPIMAGES = {
+    "jace-browser": ("Jace Browser", "jace-browser-bin", "okjace/jace-browser", "v",
+                     "JaceBrowser-{v}-x86_64.AppImage", "jace-browser"),
+}
+
+
+def _appimage_state() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "jace-os" / "appimages.json"
+
+
+def appimage_path(key: str) -> Path | None:
+    """Your AppImage of this app, found through its start menu entry (None if you don't have one,
+    or have Jace OS's package)."""
+    name, pkg = APPIMAGES[key][0], APPIMAGES[key][1]
+    if installed_version(pkg):
+        return None
+    apps = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "applications"
+    for f in sorted(apps.glob("*.desktop")):
+        try:
+            text = f.read_text(errors="replace")
+        except OSError:
+            continue
+        if f"\nName={name}\n" not in "\n" + text.split("\n[", 1)[0] + "\n":
+            continue
+        m = re.search(r'^Exec="?([^"\n]*?\.AppImage)"?(\s|$)', text, re.M | re.I)
+        if m and Path(m.group(1)).is_file():
+            return Path(m.group(1))
+    return None
+
+
+def appimage_releases(key: str) -> list[tuple[str, float, int]]:
+    """[(version, published time, AppImage size)], newest first, cached for 15 minutes."""
+    repo, prefix, file = APPIMAGES[key][2], APPIMAGES[key][3], APPIMAGES[key][4]
+    cache = _release_cache().with_name(f"appimage-{key}.json")
+    try:
+        data = json.loads(cache.read_text())
+        if time.time() - data["time"] < RELEASE_CACHE_SECONDS:
+            return [tuple(x) for x in data["releases"]]
+    except (OSError, ValueError, KeyError):
+        data = {}
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=30",
+                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "jace-os-updates"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            rels = json.load(r)
+        out = []
+        for rel in rels:
+            tag = rel.get("tag_name", "")
+            if rel.get("draft") or rel.get("prerelease") or not tag.startswith(prefix):
+                continue
+            when = time.mktime(time.strptime(rel["published_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+            v = tag[len(prefix):]
+            size = next((a.get("size", 0) for a in rel.get("assets", []) if a.get("name") == file.format(v=v)), 0)
+            if size:                    # only releases that have an AppImage
+                out.append((v, when, size))
+    except (OSError, ValueError, KeyError):
+        return [tuple(x) for x in data.get("releases", [])]
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"time": time.time(), "releases": out}))
+    except OSError:
+        pass
+    return out
+
+
+def _build_time(path: Path) -> float | None:
+    """When the AppImage's browser was built (application.ini's BuildID, UTC)."""
+    try:
+        offset = subprocess.run([str(path), "--appimage-offset"], capture_output=True, text=True,
+                                timeout=10).stdout.strip()
+        ini = subprocess.run(["unsquashfs", "-o", offset, "-cat", str(path), "usr/lib/jace/application.ini"],
+                             capture_output=True, text=True, timeout=20).stdout
+        m = re.search(r"^BuildID=(\d{14})", ini, re.M)
+        if m:
+            return time.mktime(time.strptime(m.group(1), "%Y%m%d%H%M%S")) - time.timezone
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return None
+
+
+def appimage_version(key: str, path: Path) -> str:
+    """The version of your AppImage: what Jace OS last put there, else the release it was built for."""
+    st = path.stat()
+    stamp = f"{st.st_size}:{int(st.st_mtime)}"
+    try:
+        known = json.loads(_appimage_state().read_text())
+    except (OSError, ValueError):
+        known = {}
+    entry = known.get(str(path))
+    if entry and entry.get("stamp") == stamp:
+        return entry["version"]
+    built = _build_time(path)
+    rels = appimage_releases(key)
+    version = ""
+    same_size = [v for v, _when, size in rels if size == st.st_size]
+    if same_size:
+        version = same_size[0]
+    elif built and rels:
+        # The first release published after it was built (releases are built, then published).
+        after = [v for v, when, _size in rels if when >= built]
+        version = after[-1] if after else rels[0][0]
+    if version:
+        _remember_appimage(path, version)
+    return version
+
+
+def _remember_appimage(path: Path, version: str):
+    f = _appimage_state()
+    try:
+        known = json.loads(f.read_text())
+    except (OSError, ValueError):
+        known = {}
+    st = path.stat()
+    known[str(path)] = {"stamp": f"{st.st_size}:{int(st.st_mtime)}", "version": version}
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(known, indent=2))
+    except OSError:
+        pass
+
+
+def appimage_apps() -> list[dict]:
+    apps = []
+    for key, (name, _pkg, _repo, _prefix, _file, icon) in APPIMAGES.items():
+        path = appimage_path(key)
+        if not path:
+            continue
+        cur = appimage_version(key, path)
+        rels = appimage_releases(key)
+        new_ = rels[0][0] if rels else ""
+        apps.append({"package": "appimage:" + key, "command": icon, "name": name, "about": "AppImage",
+                     "installed": cur or "unknown", "new": new_ if newer(new_, cur or "0") else "",
+                     "update": bool(rels) and newer(new_, cur or "0"), "path": str(path)})
+    return apps
+
+
+def update_appimage(key: str, lo: int = 0, hi: int = 100) -> bool:
+    """Downloads the newest release over your AppImage (a running copy keeps going until you
+    restart it). Prints progress stages for the Updates page."""
+    name, _pkg, repo, prefix, file, _icon = APPIMAGES[key]
+    path = appimage_path(key)
+    rels = appimage_releases(key)
+    if not path or not rels:
+        print(f"Couldn't find {name}'s AppImage or its newest release.", flush=True)
+        return False
+    v = rels[0][0]
+    url = f"https://github.com/{repo}/releases/download/{prefix}{v}/{file.format(v=v)}"
+    print(f"@@ {lo} {hi} Downloading {name} {v}", flush=True)
+    print(url, flush=True)
+    tmp = path.with_name(f".{path.name}.download")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "jace-os-updates"})
+        with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as out:
+            total, done, shown = int(r.headers.get("Content-Length") or 0), 0, -1
+            while chunk := r.read(1 << 20):
+                out.write(chunk)
+                done += len(chunk)
+                pct = lo + (hi - lo) * done // total if total else lo
+                if pct != shown:
+                    print(f"@@ {pct} {hi} Downloading {name} {v} ({done >> 20} of {total >> 20} MB)", flush=True)
+                    shown = pct
+        if total and done != total:
+            raise OSError("the download was cut off")
+        with open(tmp, "rb") as f:
+            if f.read(4) != b"\x7fELF":
+                raise OSError("that isn't an AppImage")
+        tmp.chmod(0o755)
+        os.replace(tmp, path)           # all at once: never a half-written app
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        print(f"{name} wasn't updated: {e}", flush=True)
+        return False
+    _remember_appimage(path, v)
+    print(f"{name} is now {v}. Restart it to use the new version; your data is kept.", flush=True)
+    return True
+
+
+def install_appimages(keys: list[str]) -> subprocess.Popen:
+    """Updates your AppImages, as you (they're in your home folder): jace-updates --appimage."""
+    return subprocess.Popen([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); "
+                             "from jaceos import updates; sys.exit(updates.appimage_main(sys.argv[2:]))",
+                             str(Path(__file__).resolve().parent.parent), *keys],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+
+def appimage_main(keys: list[str]) -> int:
+    failed = 0
+    for i, key in enumerate(keys):
+        lo, hi = 100 * i // len(keys), 100 * (i + 1) // len(keys)
+        failed += not update_appimage(key, lo, hi)
+    print("@@ 100 100 Done", flush=True)
+    return 1 if failed else 0
+
+
 def check() -> dict:
     """Everything the Updates page shows."""
     system = pacman_updates()
@@ -238,6 +436,7 @@ def check() -> dict:
             new_ = released[pkg]
         apps.append({"package": pkg, "command": cmd, "name": name, "about": about, "installed": cur,
                      "new": new_, "update": bool(new_) and cur != new_})
+    apps += appimage_apps()
     security = [u for u in system if u["name"] in ("linux", "linux-lts", "linux-firmware", "openssl",
                                                    "glibc", "systemd", "sudo", "openssh", "archlinux-keyring")]
     return {
@@ -347,6 +546,7 @@ def waybar() -> str:
     in_repo = {u["name"] for u in system}
     released = latest_releases()
     early = [p for p, v in released.items() if p not in in_repo and newer(v, installed_version(p))]
+    early += [a for a in appimage_apps() if a["update"]]
     n = count({"apps": [{"update": True}] * len(early), "system": system, "flatpak": flatpak_updates(),
                "aur": aur_updates()})
     if n == 0:

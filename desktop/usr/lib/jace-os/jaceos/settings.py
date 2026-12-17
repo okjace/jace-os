@@ -788,7 +788,9 @@ class SettingsWindow(Adw.ApplicationWindow):
         aur_names = [u["name"] for u in result.get("aur", [])]
         if n:
             allb = Gtk.Button(label="Update everything", css_classes=["pill", "suggested-action"])
-            allb.connect("clicked", lambda *_: self._run_update(None, aur_names))
+            ai_names = [a["package"].split(":", 1)[1] for a in result["apps"]
+                        if a["update"] and a["package"].startswith("appimage:")]
+            allb.connect("clicked", lambda *_: self._run_update(None, aur_names, ai_names))
             actions.append(allb)
         self.update_actions = actions
         g = status_header(
@@ -816,10 +818,10 @@ class SettingsWindow(Adw.ApplicationWindow):
             self.update_log_box.append(w)
         g.add(self.update_log_box)
 
-        apps = Adw.PreferencesGroup(title="Jace apps", description="Jace Launcher, Jace Social, Jace Store, "
-                                                                   "Jace Browser and yay update through Jace OS.")
+        apps = Adw.PreferencesGroup(title="Jace apps", description="The Jace apps, Jace Browser (also your "
+                                                                   "AppImage of it) and yay update through Jace OS.")
         for a in result["apps"]:
-            row = plain_row(title=a["name"], subtitle=(
+            row = plain_row(title=a["name"] + (" (AppImage)" if a["package"].startswith("appimage:") else ""), subtitle=(
                 f"{a['installed']}  →  {a['new']}" if a["update"] else
                 (f"Version {a['installed']} · up to date" if a["installed"] else "Not installed")))
             if a["command"]:
@@ -827,7 +829,10 @@ class SettingsWindow(Adw.ApplicationWindow):
             if a["update"] or not a["installed"]:
                 b = Gtk.Button(label="Update" if a["installed"] else "Install", valign=Gtk.Align.CENTER,
                                css_classes=["suggested-action"])
-                b.connect("clicked", lambda _b, p=a["package"]: self._run_update([p]))
+                if a["package"].startswith("appimage:"):
+                    b.connect("clicked", lambda _b, p=a["package"]: self._run_update([], None, [p.split(":", 1)[1]]))
+                else:
+                    b.connect("clicked", lambda _b, p=a["package"]: self._run_update([p]))
                 row.add_suffix(b)
             else:
                 row.add_suffix(Gtk.Image(icon_name="emblem-ok-symbolic", css_classes=["success"]))
@@ -885,12 +890,15 @@ class SettingsWindow(Adw.ApplicationWindow):
                    lambda res: self.toast(("Automatic updates on" if on else "Automatic updates off")
                                           if res is True else "Couldn't change automatic updates"))
 
-    def _run_update(self, packages, aur=None):
+    def _run_update(self, packages, aur=None, appimages=None):
         """packages: None for everything, a list for just those (["--flatpak"] for Flatpaks, [] for
-        none). aur: AUR apps to update with yay afterwards, as you."""
+        none). aur: AUR apps to update with yay afterwards, as you. appimages: your AppImages of
+        Jace apps to update (as you), like ["jace-browser"]."""
         steps = []
         if packages is None or packages:
             steps.append(lambda: updates.install(packages))
+        if appimages:
+            steps.append(lambda: updates.install_appimages(appimages))
         if aur:
             steps.append(lambda: updates.install_aur(aur))
         if not steps:
