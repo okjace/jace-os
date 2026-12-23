@@ -822,6 +822,7 @@ class SettingsWindow(Adw.ApplicationWindow):
                                                                    "AppImage of it) and yay update through Jace OS.")
         for a in result["apps"]:
             row = plain_row(title=a["name"] + (" (AppImage)" if a["package"].startswith("appimage:") else ""), subtitle=(
+                f"The app is missing (your data is kept) · install {a['new']}" if a.get("missing") else
                 f"{a['installed']}  →  {a['new']}" if a["update"] else
                 (f"Version {a['installed']} · up to date" if a["installed"] else "Not installed")))
             if a["command"]:

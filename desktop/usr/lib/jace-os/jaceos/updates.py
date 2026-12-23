@@ -232,9 +232,10 @@ def _appimage_state() -> Path:
     return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "jace-os" / "appimages.json"
 
 
-def appimage_path(key: str) -> Path | None:
+def appimage_path(key: str, missing_ok: bool = False) -> Path | None:
     """Your AppImage of this app, found through its start menu entry (None if you don't have one,
-    or have Jace OS's package)."""
+    or have Jace OS's package). missing_ok: also where the menu entry says it is when that file is
+    gone (something deleted it), so it can be downloaded back there."""
     name, pkg = APPIMAGES[key][0], APPIMAGES[key][1]
     if installed_version(pkg):
         return None
@@ -247,7 +248,7 @@ def appimage_path(key: str) -> Path | None:
         if f"\nName={name}\n" not in "\n" + text.split("\n[", 1)[0] + "\n":
             continue
         m = re.search(r'^Exec="?([^"\n]*?\.AppImage)"?(\s|$)', text, re.M | re.I)
-        if m and Path(m.group(1)).is_file():
+        if m and (missing_ok or Path(m.group(1)).is_file()):
             return Path(m.group(1))
     return None
 
@@ -363,6 +364,11 @@ def appimage_apps() -> list[dict]:
     for key, (name, _pkg, _repo, _prefix, _file, icon) in APPIMAGES.items():
         path = appimage_path(key)
         if not path:
+            gone = appimage_path(key, missing_ok=True)
+            rels = appimage_releases(key) if gone else []
+            if rels:                    # the menu entry is still there but the app file was deleted
+                apps.append({"package": "appimage:" + key, "command": icon, "name": name, "about": "AppImage",
+                             "installed": "", "new": rels[0][0], "update": True, "missing": True, "path": str(gone)})
             continue
         cur = appimage_version(key, path)
         rels = appimage_releases(key)
@@ -377,7 +383,7 @@ def update_appimage(key: str, lo: int = 0, hi: int = 100) -> bool:
     """Downloads the newest release over your AppImage (a running copy keeps going until you
     restart it). Prints progress stages for the Updates page."""
     name, _pkg, repo, prefix, file, _icon = APPIMAGES[key]
-    path = appimage_path(key)
+    path = appimage_path(key, missing_ok=True)
     rels = appimage_releases(key)
     if not path or not rels:
         print(f"Couldn't find {name}'s AppImage or its newest release.", flush=True)
