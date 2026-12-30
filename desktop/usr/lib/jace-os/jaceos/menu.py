@@ -41,6 +41,7 @@ DEFAULTS = {
     "pinned": [
         "jace-browser.desktop",
         "jace-launcher.desktop",
+        "oneclient.desktop",
         "jace-social.desktop",
         "jace-store.desktop",
         "jace-passwords.desktop",
@@ -79,12 +80,13 @@ def load_config() -> dict:
     replaced = {"thunar.desktop": "org.gnome.Nautilus.desktop", "foot.desktop": "org.gnome.Ptyxis.desktop",
                 "mpv.desktop": "org.gnome.Showtime.desktop", "zen.desktop": "jace-browser.desktop",
                 "librewolf.desktop": "jace-browser.desktop"}
-    # Jace Launcher is the Minecraft launcher again (OneClient was for a while); yours may be the
-    # package or your own copy.
+    # Jace OS comes with both Jace Launcher and OneClient; yours may be the package or your own copy.
     launcher = jace_launcher_id()
     if launcher:
-        replaced["oneclient.desktop"] = launcher
         replaced["jace-launcher.desktop"] = launcher
+    oneclient = oneclient_id()
+    if oneclient:
+        replaced["oneclient.desktop"] = oneclient
     pinned = []
     for app_id in cfg.get("pinned", []):
         if app_id in replaced and app_by_id(app_id) is None:

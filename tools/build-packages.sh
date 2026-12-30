@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Jace OS packages into a pacman repository in out/repo (jace-os.db):
-# jace-os, jace-launcher-bin (the Minecraft launcher), oneclient-bin (for computers that still have it), jace-social-bin, jace-store-bin, jace-passwords-bin, jace-live-bin,
+# jace-os, jace-launcher-bin and oneclient-bin (the Minecraft launchers), jace-social-bin, jace-store-bin, jace-passwords-bin, jace-live-bin,
 # jace-browser-bin (the default browser), librewolf-bin (kept for computers that have it), zen-browser-bin
 # (for computers that still have it), yay-bin and python-dlib (CPU only, for face unlock).
 # The app packages are set to the newest GitHub release of each app first, and only

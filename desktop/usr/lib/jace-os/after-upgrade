@@ -7,6 +7,6 @@ echo "@@ 75 82 Updating the Jace apps"
 # New Jace app and Jace Browser releases, even before the Jace OS repository has them.
 /usr/lib/jace-os/refresh-apps || echo "Couldn't check for new app releases (continuing)."
 echo "@@ 82 85 Adding new Jace OS apps"
-# Apps Jace OS added since (Jace Launcher, Jace Browser): once each, unless you have them already.
+# Apps Jace OS added since (Jace Launcher, OneClient, Jace Browser): once each, unless you have them already.
 /usr/lib/jace-os/add-apps
 exit 0

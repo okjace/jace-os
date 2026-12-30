@@ -1,6 +1,6 @@
 #!/bin/bash
 # Apps that became part of Jace OS after you installed it, added by an update:
-#   Jace Launcher (the Minecraft launcher) jace-launcher-bin (again: OneClient was for a while)
+#   Jace Launcher and OneClient (Minecraft) jace-launcher-bin, oneclient-bin (Jace OS comes with both)
 #   Jace Browser (the default browser)   jace-browser-bin   (again: LibreWolf was for a while)
 #   Windows apps: umu-launcher (Proton) and 32-bit graphics drivers, from multilib
 # Each is installed once, and only if this computer doesn't have it already: an AppImage,
@@ -45,6 +45,7 @@ add() { # package app-name
 }
 
 add jace-launcher-bin "Jace Launcher"
+add oneclient-bin OneClient
 add jace-browser-bin "Jace Browser"
 
 # Windows apps and games (jace-windows): Proton through umu, with Vulkan graphics (DXVK and
