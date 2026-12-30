@@ -5,7 +5,7 @@ for a while): the first time you sign in with Jace Browser installed after that,
 default browser (once; if you pick another browser after that, it stays yours). Your Jace
 Browser and its data (bookmarks, passwords, history) are never touched. Then, every time you sign in
 while apps Jace OS replaced (Zen Browser, Thunar, foot, mpv, LibreWolf once you have Jace
-Browser, and Jace Launcher once you have OneClient) are still installed, you're asked whether to remove them, until they're gone or you
+Browser, and OneClient once you have Jace Launcher) are still installed, you're asked whether to remove them, until they're gone or you
 click "Don't ask again" (which covers the apps asked about then; a newly replaced app is
 still asked about once). Apps another installed package still needs are kept and not asked about.
 """
@@ -33,15 +33,16 @@ OLD_APPS = [
     ("Thunar", "Files", ["thunar", "thunar-volman", "thunar-archive-plugin", "tumbler"]),
     ("foot", "Ptyxis", ["foot"]),
     ("mpv", "Video Player and Audio Player", ["mpv"]),
-    ("Jace Launcher", "OneClient", ["jace-launcher-bin"]),
+    ("OneClient", "Jace Launcher", ["oneclient-bin"]),
     ("LibreWolf", "Jace Browser", ["librewolf-bin"]),
 ]
 # Before per-app "Don't ask again", the file was empty and meant these.
 FIRST_ASKED = ["Zen Browser", "Thunar", "foot", "mpv"]
 
 
-def oneclient_installed() -> bool:
-    return any(a.get_name() == "OneClient" for a in Gio.AppInfo.get_all())
+def jace_launcher_installed() -> bool:
+    """Jace Launcher is here, as Jace OS's package or your own copy (an AppImage, say)."""
+    return any(a.get_name() == "Jace Launcher" for a in Gio.AppInfo.get_all())
 
 
 def not_asking() -> set[str]:
@@ -103,16 +104,16 @@ class MigrateWindow(Adw.ApplicationWindow):
             icon, title, about = ("jace-browser", "Jace Browser is your browser again",
                                   "It opens your links from now on. Do you want to remove the apps it and "
                                   "the other new apps replaced?")
-        elif [t for t, _b, _p in old] == ["Jace Launcher"]:
-            icon, title, about = ("oneclient", "OneClient is your Minecraft launcher now",
-                                  "It replaced Jace Launcher in Jace OS. Do you want to remove Jace Launcher? "
-                                  "Your Minecraft worlds and OneClient aren't touched.")
+        elif [t for t, _b, _p in old] == ["OneClient"]:
+            icon, title, about = ("jace-launcher", "Jace Launcher is your Minecraft launcher again",
+                                  "It's back in Jace OS, with your instances and worlds from before. Do you want "
+                                  "to remove OneClient? Your Minecraft worlds and Jace Launcher aren't touched.")
         else:
             icon, title, about = ("jace-os", "Remove the apps Jace OS replaced?",
                                   "Jace OS has new apps for these now.")
         image = Gtk.Image(icon_name=icon, pixel_size=88)
-        if icon == "oneclient":         # OneClient's own icon, however you installed it
-            name = "OneClient"
+        if icon == "jace-launcher":     # Jace Launcher's own icon, however you installed it
+            name = "Jace Launcher"
             app_info = next((a for a in Gio.AppInfo.get_all() if a.get_name() == name and a.get_icon()), None)
             if app_info:
                 image.set_from_gicon(app_info.get_icon())
@@ -196,8 +197,8 @@ def main():
     if jace and not (config_dir() / AGAIN_FLAG).exists():
         make_default_browser(BROWSER)   # once; Jace Browser's own data is left as it is
         (config_dir() / AGAIN_FLAG).touch()
-    if not oneclient_installed():
-        skip.add("Jace Launcher")       # not until OneClient is here, so you keep a launcher
+    if not jace_launcher_installed():
+        skip.add("OneClient")           # not until Jace Launcher is here, so you keep a launcher
     if not jace:
         skip.add("LibreWolf")           # not until Jace Browser is here, so you keep a browser
     old = [(t, by, [p for p in pkgs if installed(p)]) for t, by, pkgs in OLD_APPS

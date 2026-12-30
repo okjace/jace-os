@@ -40,7 +40,7 @@ DEFAULTS = {
     "opacity": 0.94,
     "pinned": [
         "jace-browser.desktop",
-        "oneclient.desktop",
+        "jace-launcher.desktop",
         "jace-social.desktop",
         "jace-store.desktop",
         "jace-passwords.desktop",
@@ -79,11 +79,12 @@ def load_config() -> dict:
     replaced = {"thunar.desktop": "org.gnome.Nautilus.desktop", "foot.desktop": "org.gnome.Ptyxis.desktop",
                 "mpv.desktop": "org.gnome.Showtime.desktop", "zen.desktop": "jace-browser.desktop",
                 "librewolf.desktop": "jace-browser.desktop"}
-    # OneClient replaced Jace Launcher; yours may be the AppImage, a Flatpak or the package.
-    oneclient = oneclient_id()
-    if oneclient:
-        replaced["jace-launcher.desktop"] = oneclient
-        replaced["oneclient.desktop"] = oneclient
+    # Jace Launcher is the Minecraft launcher again (OneClient was for a while); yours may be the
+    # package or your own copy.
+    launcher = jace_launcher_id()
+    if launcher:
+        replaced["oneclient.desktop"] = launcher
+        replaced["jace-launcher.desktop"] = launcher
     pinned = []
     for app_id in cfg.get("pinned", []):
         if app_id in replaced and app_by_id(app_id) is None:
@@ -91,6 +92,19 @@ def load_config() -> dict:
         if app_id not in pinned:
             pinned.append(app_id)
     cfg["pinned"] = pinned
+    # Jace Launcher gets pinned once, in OneClient's place if OneClient is pinned; unpinning it
+    # later sticks.
+    if not cfg.get("jace_launcher_pinned_again") and launcher:
+        if launcher not in pinned:
+            one = oneclient_id()
+            at = next((pinned.index(b) + 1 for b in (one, "oneclient.desktop") if b in pinned),
+                      1 if "jace-browser.desktop" in pinned[:1] else 0)
+            pinned.insert(at, launcher)
+        cfg["jace_launcher_pinned_again"] = True
+        try:
+            _file().write_text(json.dumps(cfg, indent=2))
+        except OSError:
+            pass
     # Jace Browser (the default browser again) gets pinned once, in LibreWolf's or Zen's place
     # if one of them is pinned; unpinning it later sticks.
     if not cfg.get("jace_browser_pinned_again") and app_by_id("jace-browser.desktop") is not None:
@@ -155,6 +169,16 @@ def librewolf_id() -> str | None:
         return "librewolf.desktop"
     for a in Gio.AppInfo.get_all():
         if a.get_name() == "LibreWolf" and a.should_show():
+            return a.get_id()
+    return None
+
+
+def jace_launcher_id() -> str | None:
+    """Jace Launcher's start menu entry: Jace OS's package first, else your own copy."""
+    if app_by_id("jace-launcher.desktop"):
+        return "jace-launcher.desktop"
+    for a in Gio.AppInfo.get_all():
+        if a.get_name() == "Jace Launcher" and a.should_show():
             return a.get_id()
     return None
 
